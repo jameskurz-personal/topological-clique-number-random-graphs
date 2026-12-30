@@ -1,0 +1,43 @@
+cff-version: 1.2.0
+message: "If you use this manuscript, Lean 4 companion library, or verification scripts, please cite this work as below. Code and Lean files are licensed under MIT; manuscript text, PDF, figures, and documentation are licensed under CC BY 4.0 (see LICENSE and paper/LICENSE.md)."
+type: software
+title: "Clique Subdivisions in Random Graphs"
+version: "1.0.0"
+date-released: "2026-12-30"
+authors:
+  - family-names: "Kurz"
+    given-names: "James"
+    affiliation: "Independent Researcher"
+    email: "james.kurz@gmail.com"
+    orcid: "https://orcid.org/0009-0005-1784-7675"
+abstract: >-
+  Determines the routing threshold, two-point concentration width, and exact
+  first-moment gap for the topological clique number tcl(G(n,p)) across sparse
+  and dense random graphs. Proves exact reduction tcl(G(n,p)) = T(G(n,p)) whp
+  whenever p <= 1 - eps and p*sqrt(n)/log n -> infinity via constrained
+  common-neighbor switching, full pair-graph Hall bounds, and deletion stability
+  of the canonical maximizer B*(G), together with a sharp obstruction
+  T - tcl -> infinity whenever p = o(1), p*sqrt(n) -> infinity, and
+  p*sqrt(n) <= (1/(2*sqrt(2)) - eps)*log n. Establishes two-point concentration
+  Pr(tcl in {tau, tau+1}) -> 1 throughout p <= 1 - eps, p*sqrt(n) -> infinity
+  (via Talagrand L^1-L^2 superconcentration and Efron-Stein above log n, and via
+  subdivision repair and product-space transport below log n), plus single-value
+  concentration on a density-1 set of n, necessity of two values for infinitely
+  many n, and G(n,m) transfer at fixed p. For fixed p in (0,1), resolves the
+  exact two-sided first-moment gap m_1(t) - M_t = Theta(n^{11/16}/log n) and
+  t_FM - tcl(G(n,p)) = Theta(n^{3/16}/log n) whp via a truncated second moment
+  with two-sided degree-sum control, yielding the third-order expansion at
+  p = 1/2. Accompanied by a 35-theorem Lean 4.37.0 companion library (TCLGnp)
+  and four deterministic Python verification suites.
+keywords:
+  - clique subdivisions
+  - topological clique number
+  - Hajos number
+  - random graphs
+  - two-point concentration
+  - superconcentration
+  - densest subgraph
+  - Talagrand inequality
+  - Lean 4
+repository-code: "https://github.com/jameskurz-personal/topological-clique-number-random-graphs"
+license: "MIT"

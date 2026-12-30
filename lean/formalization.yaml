@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Clique Subdivisions in Random Graphs: Deterministic Graph Core, Biased-Cube Influence Accounting, and Algebraic Identities"
+  description: >-
+    Lean 4.37.0 companion library (TCLGnp) machine-checking the exact finite-graph
+    core, finite p-biased product-cube influence accounting, and exact algebraic/analytic
+    identities underlying Clique Subdivisions in Random Graphs. Proves in Lean:
+    (1) the missing-pair subdivision bound tcl(G) <= T(G) (Section 2, Lemma 2.1);
+    (2) exact two-sided step bounds -(t+1) <= F_{t+1} - F_t <= 2 M_{t+1}/(t+1) - (t+1) <= -1
+    and strict decrease of F_t(G) (Section 2, Lemma 2.2);
+    (3) deletion stability of the canonical first maximizer B*(G) = B*(G - W) whenever
+    W is disjoint from B*(G) (Section 2, Lemma 2.3);
+    (4) local 1-swap optimality for every densest t-set (Section 5.2, Proposition 5.2);
+    (5) the greedy matching bound |M| >= ceil(|H|/(2t-3)) and Hall rounding inequality
+    (Section 3.3, Remark 3.3);
+    (6) finite p-biased cube coordinate independence, exact Talagrand L^2/L^1 derivative
+    norms, and the symmetric influence bound p * C(n,2) * delta <= E[M_t] (Section 4.1, Theorem 1.2(ii));
+    (7) exact second-moment and overlap polynomial identities (Section 4.3, Lemma 4.2 and Proposition 4.3),
+    the one-edge and product likelihood-ratio second-moment bound <= exp(1/(2pq)) (Section 4.4, Theorem 1.3(ii)),
+    and the exact Theorem 1.4 exponent balance (7/16, 1/16, 3/16) and minimax optimality of c = sqrt(9/8)
+    (Section 5.1).
+    All 4 built Lean files carry Lean 4.37.0 `module` headers, compile under
+    `lake build --wfail` with zero warnings and zero `sorry`, pass `leanchecker -v`
+    kernel replay, and depend strictly on standard axioms
+    [propext, Classical.choice, Quot.sound] across all 35 audited theorems and
+    full reachable constant sweep. Scope note: the asymptotic probabilistic theorems
+    (Theorems 1.1-1.4) are proved on paper.
+  authors:
+    - James Kurz
+  responsible_maintainers:
+    - James Kurz
+  license: MIT
+
+classification:
+  arxiv:
+    - math.CO
+    - math.PR
+  msc2020:
+    - 05C80
+    - 05C35
+    - 60C05
+    - 05C83
+
+sources:
+  - title: "Clique Subdivisions in Random Graphs"
+    authors:
+      - James Kurz
+    id: "tcl-gnp-preprint"
+    type: paper
+    location: "Companion repository https://github.com/jameskurz-personal/topological-clique-number-random-graphs (paper/ and lean/)"
+    relationship: partial_formalization
+    author_endorsement: participated

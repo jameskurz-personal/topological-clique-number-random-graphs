@@ -1,0 +1,70 @@
+# Runs the same verification scripts that a reader runs locally.
+#
+#   python      All 4 deterministic Python suites + formalization.yaml validation
+#   latex       Clean Tectonic build of paper/paper.tex (zero errors)
+#   lean        4-gate Lean 4.37.0 companion audit (hygiene, --wfail, leanchecker, axioms)
+name: Verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python verification suites
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PyYAML
+        run: python3 -m pip install --quiet pyyaml
+      - name: Run deterministic Python suites and YAML check
+        run: ./verify_all.sh --python-only
+
+  latex:
+    name: LaTeX manuscript build (Tectonic)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Tectonic
+        uses: wtfjoke/setup-tectonic@v3
+      - name: Compile paper/paper.tex in temporary directory
+        run: |
+          TMP="$(mktemp -d)"
+          cp paper/paper.tex "$TMP/paper.tex"
+          cd "$TMP"
+          tectonic -X compile paper.tex --keep-logs
+          test -s paper.pdf
+
+  lean:
+    name: Lean 4.37.0 companion audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - name: Install elan
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch Mathlib prebuilt cache
+        working-directory: lean
+        run: lake exe cache get
+      - name: Run 4-gate Lean 4.37.0 audit
+        run: ./lean/verify_all.sh

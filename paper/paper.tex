@@ -1,0 +1,1216 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\tcl}{tcl}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Bin}{Bin}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\FM}{\mathrm{FM}}
+
+\title{\textbf{Clique Subdivisions in Random Graphs}}
+\author{James Kurz\\
+\small Independent Researcher\\
+\small \texttt{james.kurz@gmail.com} \quad\textperiodcentered\quad ORCID: \texttt{0009-0005-1784-7675}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $\tcl(G)$ be the topological clique number of a graph $G$, the largest integer $t$ such that $G$ contains a subdivision of $K_t$. Bollob\'as and Catlin (1981) determined the leading order $\tcl(G(n,p)) = (1+o(1))\sqrt{2n/(1-p)}$ for fixed $p \in (0,1)$. Let $M_t(G) = \max_{|B|=t} e(G[B])$, $F_t(G) = M_t(G) - \binom{t}{2} + n - t$, and $T(G) = \max\{t \le n : F_t(G) \ge 0\}$. We establish four results on $\tcl(G(n,p))$ across sparse and dense regimes:
+\begin{enumerate}[nosep,leftmargin=2em]
+\item \textbf{Exact reduction and routing threshold.} Whenever $p \le 1 - \varepsilon$ and $p\sqrt{n}/\log n \to \infty$, we have $\tcl(G(n,p)) = T(G(n,p))$ with high probability (whp), using only paths of length $1$ and $2$. Conversely, for $p = o(1)$ with $p\sqrt{n} \to \infty$ and $p\sqrt{n} \le (\frac{1}{2\sqrt{2}} - \varepsilon)\log n$, even unrestricted path lengths satisfy $T(G(n,p)) - \tcl(G(n,p)) \to \infty$ in probability.
+\item \textbf{Two-point concentration down to $p\sqrt{n} \to \infty$.} Whenever $p \le 1 - \varepsilon$ and $p\sqrt{n} \to \infty$, there exists a deterministic integer $\tau = \tau(n,p)$ such that $\Prob(\tcl(G(n,p)) \in \{\tau, \tau + 1\}) \to 1$. Above the logarithmic scale this follows from superconcentration $\Var(M_t) = o(n)$ via Talagrand's $L^1$--$L^2$ inequality (and Efron--Stein for $p = o(1)$). Below it, where $T - \tcl \to \infty$, we prove $\tcl(G(n,p)) \sim \sqrt{2n}$ and two-point concentration directly by repairing a subdivision after deleting one branch vertex and coupling on product space.
+\item \textbf{Sharpness and $G(n,m)$ transfer.} For fixed $p \in (0,1)$, concentration holds on a single value along a set of $n$ of natural density $1$, two values are needed along infinitely many $n$, and both the two-point law and the variance bound transfer to $G(n,m)$ with $m/\binom{n}{2} \to p$.
+\item \textbf{Exact first-moment gap and third-order expansion.} For fixed $p \in (0,1)$ and deterministic $t \in [a\sqrt{n}, b\sqrt{n}]$, the uncorrected first-moment edge threshold $m_1(t)$ and crossing $t_{\FM}$ overshoot $M_t$ and $\tcl(G(n,p))$ by exact two-sided orders:
+\[
+  m_1(t) - M_t = \Theta_{a,b,p}\!\left(\frac{n^{11/16}}{\log n}\right),
+  \qquad
+  t_{\FM} - \tcl(G(n,p)) = \Theta_p\!\left(\frac{n^{3/16}}{\log n}\right)
+  \qquad \text{whp.}
+\]
+At $p = 1/2$, retaining all logarithmic terms larger than the gap yields
+\[
+  \tcl(G(n, 1/2)) = 2\sqrt{n} + n^{1/4}\sqrt{\log n + 2(1 - \log 2)} - \Theta\!\left(\frac{n^{3/16}}{\log n}\right)
+  \qquad \text{whp.}
+\]
+\end{enumerate}
+A companion Lean~4.37.0 library (\texttt{TCLGnp}, 35 audited theorems, zero \texttt{sorry}, strictly standard axioms) machine-checks the deterministic graph core, the finite $p$-biased cube influence identities, and the exact algebraic identities used in the proofs.
+\end{abstract}
+
+\section{Introduction}
+
+The \emph{topological clique number} (or \emph{Haj\'os number}) $\tcl(G)$ of a finite simple graph $G$ is the largest integer $t$ such that $G$ contains a subdivision of $K_t$: a branch set $B$ of $t$ vertices together with pairwise internally vertex-disjoint paths in $G$ connecting every pair of distinct vertices in $B$, with no interior vertex lying in $B$. Erd\H{o}s and Fajtlowicz~\cite{EF81} used $G(n,1/2)$ to disprove Haj\'os's conjecture ($\chi(G) \le \tcl(G)$) in a strong form, and Bollob\'as and Catlin~\cite{BC81} determined the leading asymptotic order for every fixed $p \in (0,1)$:
+\[
+  \tcl(G(n,p)) = (1 + o(1))\sqrt{\frac{2n}{1-p}} \qquad \text{whp.}
+\]
+Throughout this paper, \emph{with high probability} (whp) means with probability tending to $1$ as $n \to \infty$, all logarithms are natural, and we write $L = \log n$.
+
+Four questions about $\tcl(G(n,p))$ remained open. First, every missing edge inside a branch set of size $t$ requires at least one distinct interior vertex outside the branch set, giving the deterministic upper bound $\tcl(G) \le T(G)$, where $T(G)$ is the last index $t$ at which the densest $t$-subgraph has at most $n - t$ missing edges. When does equality $\tcl(G(n,p)) = T(G(n,p))$ hold whp, and where does it break down? Second, what is the concentration width of $\tcl(G(n,p))$ across dense and sparse densities? Standard variance bounds for the densest $t$-subgraph edge count $M_t$ give $\sqrt{\Var(M_t)} = O(t)$, matching the discrete step size of the deficit $F_t$ and falling just short of pinning down $\tcl$ to a bounded interval. Third, in sparse graphs where length-$2$ routing fails and $T - \tcl \to \infty$, does two-point concentration still hold? Fourth, how accurately does the uncorrected first-moment prediction $t_{\FM}$ locate $\tcl(G(n,p))$ at fixed density $p \in (0,1)$, and what are the lower-order terms of $\tcl(G(n,p))$ beyond the leading $\sqrt{2n/(1-p)}$?
+
+We answer all four questions. Above the logarithmic scale $p\sqrt{n}/\log n \to \infty$, an adaptive-winner common-neighbor switching argument combined with a full pair-graph Hall analysis proves $\tcl(G(n,p)) = T(G(n,p))$ whp, while a simple isolated-vertex count shows $T - \tcl \to \infty$ as soon as $p\sqrt{n} \le (\frac{1}{2\sqrt{2}} - \varepsilon)\log n$. Talagrand's $L^1$--$L^2$ inequality on the $p$-biased cube~\cite{Tal94} cuts $\Var(M_t)$ by a factor of $\log n$ to $o(n)$, giving two-point concentration of $T$ and $\tcl$ above the logarithmic scale, together with a sharp one-point versus two-point dichotomy and transfer to $G(n,m)$ at fixed $p$. For sparser $p = o(1)$ with $p\sqrt{n} \to \infty$, where $T$ no longer equals $\tcl$, we establish $\tcl(G(n,p)) \sim \sqrt{2n}$ and two-point concentration directly via a subdivision-repair argument and a sequential product-space coupling. Finally, for fixed $p \in (0,1)$, a truncated second moment controlling degree sums on both sides of an overlap matches the local $1$-swap obstruction up to a constant factor, proving that $m_1(t) - M_t = \Theta_{a,b,p}(n^{11/16}/\log n)$ and $t_{\FM} - \tcl(G(n,p)) = \Theta_p(n^{3/16}/\log n)$ whp, which resolves $\tcl(G(n,p))$ through the third asymptotic order.
+
+\subsection{Notation and Main Results}
+
+Throughout, $G \sim G(n,p)$ is the binomial random graph on vertex set $V = \{1, \dots, n\}$, $q = 1 - p$, $d = p\sqrt{n}$, $N_t = \binom{t}{2}$, $A_t = \log\binom{n}{t}$, and $L = \log n$. We write $f \ll g$ for $f/g \to 0$ and $f \gg g$ for $f/g \to \infty$. Subscripts on $O$, $\Omega$, and $\Theta$ record allowed dependence of implicit constants; $O_P$ and $o_P$ denote stochastic boundedness and convergence to zero in probability. For $0 \le t \le n$, set
+\[
+  M_t(G) = \max\bigl\{e(G[B]) : B \subseteq V,\ |B| = t\bigr\},
+  \qquad
+  F_t(G) = M_t(G) - \binom{t}{2} + n - t,
+\]
+and
+\[
+  T(G) = \max\bigl\{t \in \{0, 1, \dots, n\} : F_t(G) \ge 0\bigr\}.
+\]
+For $1 \le t \le n$, define the \emph{uncorrected first-moment edge threshold}
+\[
+  m_1(t) = \min\Bigl\{m \in \{0, 1, \dots, N_t + 1\} : \binom{n}{t}\Prob(\Bin(N_t, p) \ge m) \le 1\Bigr\},
+\]
+with the convention $\Prob(\Bin(N_t, p) \ge N_t + 1) = 0$. Put $J_t = m_1(t) - N_t + n - t$ and $t_{\FM} = \max\{t \in \{0, \dots, n\} : J_t \ge 0\}$.
+
+\begin{theorem}[Exact routing and lower-density obstruction]\label{thm:routing}
+Let $\varepsilon \in (0,1)$ be fixed.
+\begin{enumerate}[label=\textup{(\roman*)},nosep,leftmargin=2em]
+\item If $p \le 1 - \varepsilon$ and $p\sqrt{n}/\log n \to \infty$, then $\tcl(G(n,p)) = T(G(n,p))$ whp. In fact, whp the canonical maximizing branch set of size $T(G(n,p))$ extends to a $K_T$-subdivision using only direct edges and length-$2$ paths.
+\item If $p = o(1)$, $p\sqrt{n} \to \infty$, and $p\sqrt{n} \le (\frac{1}{2\sqrt{2}} - \varepsilon)\log n$ (with $\varepsilon < \frac{1}{2\sqrt{2}}$), then even with unrestricted path lengths,
+\[
+  T(G(n,p)) - \tcl(G(n,p)) \ge \Omega\!\left(\sqrt{n}\,e^{-(\sqrt{2} + \varepsilon)p\sqrt{n}}\right) \longrightarrow \infty \qquad \text{whp.}
+\]
+\end{enumerate}
+\end{theorem}
+
+Theorem~\ref{thm:routing} narrows the threshold for $\tcl(G(n,p)) = T(G(n,p))$ to a constant factor in $p\sqrt{n}/\log n$, improving the naive matching-based barrier $p^2\sqrt{n}/\log n \to \infty$ by a full factor of $n^{1/4}$ in $p$.
+
+\begin{theorem}[Two-point concentration and superconcentration]\label{thm:conc}
+Let $\varepsilon \in (0,1)$ be fixed, and suppose $p \le 1 - \varepsilon$ and $p\sqrt{n} \to \infty$.
+\begin{enumerate}[label=\textup{(\roman*)},nosep,leftmargin=2em]
+\item There exists a deterministic integer $\tau = \tau(n,p)$ such that
+\[
+  \Prob\bigl(\tcl(G(n,p)) \in \{\tau, \tau + 1\}\bigr) \longrightarrow 1.
+\]
+When $p = o(1)$, $\tcl(G(n,p))/\sqrt{2n} \to 1$ in probability. When $p\sqrt{n}/\log n \to \infty$, the pair $\{\tau, \tau+1\}$ is determined by the sign crossing of $\Phi(t) = \E F_t(G(n,p))$.
+\item Fix $0 < a \le b < \infty$. Uniformly over integers $t \in [a\sqrt{n}, b\sqrt{n}]$:
+  if $p = o(1)$, then $\Var(M_t) \le q\,\E M_t = o(n)$;
+  if $p\sqrt{n}/\log n \to \infty$, then for all sufficiently large $n$,
+\[
+  \Var(M_t) \le C_{a,b,\varepsilon}\,\frac{pq\,t^2\log(2/(pq))}{\log n}
+  \le C'_{a,b,\varepsilon}\,\frac{p\log(2/p)\,n}{\log n} = o(n).
+\]
+\end{enumerate}
+\end{theorem}
+
+For fixed $p \in (0,1)$, the two-point width in Theorem~\ref{thm:conc}(i) cannot be reduced to a single value for all $n$, even though a single value holds for almost all $n$, and both concentration and superconcentration transfer to the uniform model $G(n,m)$.
+
+\begin{theorem}[Sharpness of two-point concentration and $G(n,m)$ transfer]\label{thm:sharp}
+Fix $p \in (0,1)$.
+\begin{enumerate}[label=\textup{(\roman*)},nosep,leftmargin=2em]
+\item There exist a set $\mathcal{N} \subseteq \N$ of natural density $1$ and deterministic integers $\tau(n)$ such that $\Prob(\tcl(G(n,p)) = \tau(n)) \to 1$ as $n \to \infty$ along $\mathcal{N}$.
+\item There exist $\eta = \eta(p) > 0$ and an infinite sequence $n_k \to \infty$ with corresponding integers $t_k$ such that both $\Prob(\tcl(G(n_k,p)) = t_k - 1)$ and $\Prob(\tcl(G(n_k,p)) = t_k)$ are at least $\eta/3 - o(1)$.
+\item Let $m = m(n)$ satisfy $p_m = m/\binom{n}{2} \to p$. Then for fixed $0 < a \le b < \infty$ and $t \in [a\sqrt{n}, b\sqrt{n}]$, $\Var_{G(n,m)}(M_t) = O(\Var_{p_m}(M_t))$, and $\tcl(G(n,m)) \in \{\tau, \tau + 1\}$ whp for the deterministic pair $\{\tau, \tau+1\}$ selected at $G(n,p_m)$.
+\end{enumerate}
+\end{theorem}
+
+Our fourth theorem pins down the exact order of the first-moment gap at fixed density $p \in (0,1)$, giving an explicit asymptotic expansion of $\tcl(G(n,p))$ down to the $\Theta_p(n^{3/16}/\log n)$ term, together with a uniform second-order expansion across sparser densities.
+
+\begin{theorem}[Exact first-moment gap and asymptotic expansion]\label{thm:gap}
+\leavevmode
+\begin{enumerate}[label=\textup{(\roman*)},nosep,leftmargin=2em]
+\item Fix $p \in (0,1)$ and $0 < a \le b < \infty$. For any deterministic integer $t \in [a\sqrt{n}, b\sqrt{n}]$,
+\[
+  m_1(t) - M_t(G(n,p)) = \Theta_{a,b,p}\!\left(\frac{n^{11/16}}{\log n}\right) \qquad \text{whp,}
+\]
+and hence
+\[
+  M_t(G(n,p)) = p\binom{t}{2} + \sqrt{pq}\,t^{3/2}\sqrt{\log\!\left(\frac{en}{t}\right)} - \Theta_{a,b,p}\!\left(\frac{n^{11/16}}{\log n}\right) \qquad \text{whp.}
+\]
+\item Fix $p \in (0,1)$ and put $x_0 = \sqrt{2n/q}$. Then whp
+\[
+  t_{\FM} - \tcl(G(n,p)) = \Theta_p\!\left(\frac{n^{3/16}}{\log n}\right)
+\]
+and
+\[
+  \tcl(G(n,p)) = x_0 + \sqrt{\frac{p}{q}}\,x_0^{1/2}\sqrt{\log\!\left(\frac{en}{x_0}\right)} - \Theta_p\!\left(\frac{n^{3/16}}{\log n}\right).
+\]
+In particular, at $p = 1/2$,
+\[
+  \tcl(G(n,1/2)) = 2\sqrt{n} + n^{1/4}\sqrt{\log n + 2(1 - \log 2)} - \Theta\!\left(\frac{n^{3/16}}{\log n}\right) \qquad \text{whp.}
+\]
+\item For fixed $\varepsilon \in (0,1)$, if $p \le 1 - \varepsilon$ and $p^2\sqrt{n}/\log n \to \infty$, then whp
+\[
+  \tcl(G(n,p)) = \sqrt{\frac{2n}{q}} + \left(\frac{p^2}{2q^3}\right)^{\!1/4} n^{1/4}\sqrt{\log n} + O_\varepsilon(\sqrt{p}\,n^{1/4}).
+\]
+\end{enumerate}
+\end{theorem}
+
+The statement in Theorem~\ref{thm:gap}(i) is pointwise in $t$ with uniform constants over $[a\sqrt{n}, b\sqrt{n}]$; no simultaneous assertion over all $t$ is needed. In Theorem~\ref{thm:gap}(ii) at $p = 1/2$, expanding the square root gives $n^{1/4}\sqrt{\log n} + (1 - \log 2)n^{1/4}/\sqrt{\log n} + O(n^{1/4}/(\log n)^{3/2})$. Every fixed Taylor truncation of that square root leaves an error larger than $n^{3/16}/\log n$, whereas retaining the square root makes the third-order polynomial deficit $\Theta(n^{3/16}/\log n)$ explicit.
+
+\subsection{Related Work and Remarks}
+
+\paragraph{Subdivisions and minors in random graphs.}
+The missing-pair bound of Section~\ref{sec:det} goes back to Erd\H{o}s and Fajtlowicz~\cite{EF81}, who proved $\chi(G)/\tcl(G) > C\sqrt{n}/\log n$ for almost all graphs, and Bollob\'as and Catlin~\cite{BC81}, who established $\tcl(G(n,p)) \sim \sqrt{2n/q}$ for fixed $p \in (0,1)$. In sparser graphs, Ajtai, Koml\'os, and Szemer\'edi~\cite{AKS79} determined the leading order $\Theta(\min\{pn, \sqrt{n}\})$ of $\tcl(G(n,p))$ down to $(n-1)p \ge 1 + \varepsilon$, showing equivalence to the maximum degree when $\log n \ll np \ll \sqrt{n}$ and order $\Theta(\sqrt{n})$ when $c\sqrt{n} < np \ll n$; see also Aigner-Horev, Hefetz, and Krivelevich~\cite{AHK22} for subdivisions in sparse random graphs and related resilience results. By contrast, the contraction clique (Hadwiger) number of $G(n,p)$ is much larger, $(1 \pm \varepsilon)n/\sqrt{\log_{1/q}(np)}$ for $C/n \le p \le 1-\varepsilon$ (Fountoulakis, K\"uhn, and Osthus~\cite{FKO08,FKO09}; see also Krivelevich and Sudakov~\cite{KS09} for minors in expanders). Subdivisions in $(n,d,\lambda)$-expanders were studied by Dragani\'c, Krivelevich, and Nenadov~\cite{DKN22}; extremal relations among chromatic number, clique subdivisions, and independence number appear in Fox, Lee, and Sudakov~\cite{FLS13}; and topological cliques in random graph lifts were studied by Buci\'c, Montgomery, Pokrovskiy, and Sudakov~\cite{Bucic24}.
+
+\paragraph{Densest subgraphs and quasi-cliques.}
+At logarithmic order $t = \Theta(\log n)$, two-point concentration was proved for fixed-density $\gamma$-quasi-cliques by Balister, Bollob\'as, Sahasrabudhe, and Veremyev~\cite{BBSV19} and for hereditary classes admitting sublinear minimum-degree vertex deletion by Akhmejanova and Kozhevnikov~\cite{AK26}. Neither applies at $t = \Theta(\sqrt{n})$, where the optimal density approaches $p$ and the edge budget $n - t$ is coupled to $t$. Balogh and Zhukovskii~\cite{BZ20} studied the largest order attaining an exact edge count $p\binom{k}{2} + O(k)$ near $n$ and the lengths of intervals of attained edge counts, without locating the random maximum $M_t$.
+
+For intermediate polynomial orders $K = \Theta(n^\alpha)$ with $0 < \alpha < 1/2$ in $G(n,1/2)$, Gamarnik and Zadik~\cite{GZ19} determined the densest $K$-subgraph edge count to leading order via a second-moment and Talagrand argument, explicitly excluding $\alpha = 1/2$. El Cheairi and Gamarnik~\cite{EG22} (\texttt{arXiv:2212.03925v1}, December~7, 2022, Theorem~2.2, pp.~6--7; published in \emph{SIAM J.\ Discrete Math.}~39(2) (2025), 1013--1081) study the densest $K$-subgraph of $G(n,1/2)$ in the Rademacher normalization $\Psi_K^R = 2M_K - N_K$ against $V = \sqrt{2N_K A_K}$. In the publicly accessible preprint \texttt{arXiv:2212.03925v1} (the only version posted on arXiv), Theorem~2.2 asserts $\Psi_K^R = V + O(K\log n)$ whp for $\alpha$ reaching the endpoint $\alpha = 1/2$ ($t = K = \sqrt{n}$, $n = K^2$). Evaluating Theorem~\ref{thm:gap}(i) directly at $t = K = \sqrt{n}$ and $p = 1/2$, where the even entropy expansion has quartic remainder $O(L^2)$ and hence $2m_1(K) - N_K = V + O(\sqrt{K}\,L^{3/2})$, gives
+\[
+  V - \Psi_K^R = 2\bigl(m_1(K) - M_K\bigr) + O\bigl(\sqrt{K}\,L^{3/2}\bigr)
+  = \Theta\!\left(\frac{K^{11/8}}{\log K}\right) \qquad \text{whp,}
+\]
+which contradicts the $O(K\log n)$ error asserted at $\alpha = 1/2$ in Theorem~2.2 of \texttt{arXiv:2212.03925v1} (the $1$-swap lower bound of Section~\ref{sec:gap-lower} alone already establishes this contradiction). This comparison is strictly specific to the publicly accessible \texttt{arXiv:2212.03925v1} preprint, as we did not inspect the typeset journal version.
+
+\subsection{Organization}
+
+Section~\ref{sec:det} establishes the deterministic graph core and deletion stability of the canonical maximizer $B^*(G)$. Section~\ref{sec:routing} proves Theorem~\ref{thm:routing} (exact length-$2$ routing down to $p\sqrt{n}/\log n \to \infty$ via constrained common-neighbor switching and full pair-graph Hall, followed by the sharpened lower-density obstruction). Section~\ref{sec:conc} proves Theorem~\ref{thm:conc}(ii), Theorem~\ref{thm:conc}(i) in the exact-routing range, Theorem~\ref{thm:gap}(iii), and Theorem~\ref{thm:sharp} (sharpness and $G(n,m)$ transfer). Section~\ref{sec:gap} proves Theorem~\ref{thm:gap}(i)--(ii), establishing both sides of the $\Theta(n^{11/16}/\log n)$ and $\Theta(n^{3/16}/\log n)$ gaps and the third-order expansion. Section~\ref{sec:sparse} proves Theorem~\ref{thm:conc}(i) throughout the sparse regime $p = o(1)$, $p\sqrt{n} \to \infty$ via subdivision repair and product-space transport. Section~\ref{sec:num} documents the Lean~4.37.0 companion library and finite verification suites, and Section~\ref{sec:open} collects open problems.
+
+\section{Deterministic Graph Core}\label{sec:det}
+
+All results in this section hold for every finite simple graph $G$ on $V = \{1, \dots, n\}$ and are machine-checked in Lean~4.37.0 in \texttt{TCLGnp/DeterministicCore.lean}.
+
+\begin{lemma}[Missing-pair obstruction~\cite{EF81}]\label{lem:det1}
+If $G$ contains a subdivision of $K_t$, then $F_t(G) \ge 0$.
+\end{lemma}
+
+\begin{proof}
+Let $B \subseteq V$ be the $t$-element branch set of a $K_t$-subdivision in $G$. Every non-edge of $G[B]$ is joined by a path containing at least one interior vertex outside $B$, and these interior vertex sets are pairwise disjoint regardless of path length. Thus $\binom{t}{2} - e(G[B]) \le n - t$, so $F_t(G) \ge e(G[B]) - \binom{t}{2} + n - t \ge 0$.
+\end{proof}
+
+\begin{lemma}[Two-sided step bounds and strict decrease]\label{lem:det2}
+For every integer $t$ with $0 \le t < n$,
+\[
+  -(t+1) \le F_{t+1}(G) - F_t(G) \le \frac{2M_{t+1}(G)}{t+1} - (t+1) \le -1.
+\]
+Consequently, $F_t(G)$ is strictly decreasing on $\{0, 1, \dots, n\}$, $F_t(G) \ge 0 \iff t \le T(G)$, and $\tcl(G) \le T(G)$ always.
+\end{lemma}
+
+\begin{proof}
+Since $F_{t+1} - F_t = M_{t+1} - M_t - (t+1)$, adding an arbitrary vertex outside an optimal $t$-set gives $M_{t+1} \ge M_t$ and hence the lower bound $-(t+1)$. For the upper bound, let $B$ be an optimal $(t+1)$-set and delete a vertex $v \in B$ of minimum degree in $G[B]$. By handshaking, $d_B(v) \le 2M_{t+1}/(t+1)$, so $M_t \ge e(G[B \setminus \{v\}]) \ge M_{t+1} - 2M_{t+1}/(t+1)$. Using $M_{t+1} \le \binom{t+1}{2} = t(t+1)/2$ yields $2M_{t+1}/(t+1) - (t+1) \le -1$. Strict decrease and $F_0(G) = n \ge 0$ give $F_t \ge 0 \iff t \le T(G)$, and Lemma~\ref{lem:det1} gives $\tcl(G) \le T(G)$.
+\end{proof}
+
+Fix once and for all a deterministic total order $\prec$ on all subsets of $V = \{1,\dots,n\}$ (for instance, ordered by integer bitmask $\sum_{v \in B} 2^v$). For any $W \subseteq V$ and $t \le n - |W|$, let $B^*(G - W)$ denote the $\prec$-first $t$-subset of $V \setminus W$ maximizing $e(G[B])$, using the restriction of the same order $\prec$ on the original vertex labels. Write $B^*(G) = B^*(G - \emptyset)$. More generally, for any family $\mathcal{F}$ of $t$-subsets of $V$, the $\prec$-first maximizer over $\mathcal{F}$ stays first in any subfamily $\mathcal{F}' \subseteq \mathcal{F}$ containing it, since every surviving competitor was already available in $\mathcal{F}$.
+
+\begin{lemma}[Deletion stability of the first maximizer]\label{lem:det3}
+For every $W \subseteq V$, if $W \cap B^*(G) = \emptyset$, then $B^*(G) = B^*(G - W)$.
+\end{lemma}
+
+\begin{proof}
+The set $B^*(G)$ is a $t$-subset of $V \setminus W$ with unchanged induced edge count $e(G[B^*(G)])$. Since it is the $\prec$-first maximizer over all $t$-subsets of $V$, it remains the $\prec$-first maximizer over all $t$-subsets of $V \setminus W$ under the restricted order $\prec$.
+\end{proof}
+
+\begin{remark}[Independence caveat]\label{rem:indep}
+For a fixed deterministic $W \subseteq V$, exposing $G - W$ determines $B_W = B^*(G - W)$ independently of all edges incident to $W$. By contrast, the avoidance event $\{W \cap B^*(G) = \emptyset\}$ is not in general independent of the edges incident to $W$ (at $n = 3$, $t = 2$, $W = \{3\}$ with $\{1,2\}$ ordered first, conditioning on $12 \notin E$ and $3 \notin B^*(G)$ forces both edges incident to $3$ to be absent). Every application below therefore replaces $B^*(G)$ by $B_W$ on $\{W \cap B^*(G) = \emptyset\}$ and then discards the avoidance event before bounding probabilities.
+\end{remark}
+
+\section{Exact Length-Two Routing Above the Logarithmic Scale}\label{sec:routing}
+
+In Sections~\ref{sec:hit}--\ref{sec:hall}, fix $\varepsilon \in (0,1)$, assume $p \le 1 - \varepsilon$ and $d = p\sqrt{n} \gg L$, and let $t$ lie in a fixed compact window $[a\sqrt{n}, b\sqrt{n}]$ with $0 < a \le b < \infty$. Implicit constants may depend on $a, b, \varepsilon$. All high-probability bounds below hold with failure probability $o(n^{-1/2})$, so they tolerate a union bound over all $O(\sqrt{n})$ integers $t \in [a\sqrt{n}, b\sqrt{n}]$.
+
+\subsection{A Hit Probability for a Graph of Pairs}\label{sec:hit}
+
+\begin{lemma}\label{lem:hit}
+Let $S$ be a simple graph of $s > 0$ edges on at most $t$ vertices with maximum degree $\Delta$. Draw a random subset $U$ of the vertex set by including each vertex independently with probability $p$. Write
+\[
+  z = \min\bigl(p^2 s,\ p\sqrt{s},\ ps/\Delta\bigr).
+\]
+Then the probability that $U$ covers no edge of $S$ (that is, $U$ is independent in $S$) satisfies
+\begin{equation}\label{eq:hit}
+  \Prob(\text{$U$ misses } S) \le e^{-c z}
+\end{equation}
+with $c = 1/8$. Moreover, whenever $pt \ge 1$ we have $z \ge ps/t$, and whenever $s \le 1/p$ we have $z = p^2 s$.
+\end{lemma}
+
+\begin{proof}
+For any $x \in (0, p]$, let $H_x$ be the number of edges of $S$ covered by a $\mathrm{Bernoulli}(x)$ vertex subset. Then $\E H_x = x^2 s$. Counting ordered pairs of edges of $S$ (diagonal, sharing one endpoint, and vertex-disjoint) gives
+\[
+  \E[H_x^2] \le x^2 s + 2x^3 s\Delta + x^4 s^2.
+\]
+By Paley--Zygmund,
+\[
+  \Prob(H_x \ge 1) \ge \frac{(\E H_x)^2}{\E[H_x^2]}
+  \ge \frac{1}{1 + 2\Delta/(xs) + 1/(x^2 s)}.
+\]
+If $z \le 2$, take $x = p$. Since $\Delta/(ps) \le 1/z$ and $1/(p^2 s) \le 1/z$, we get $\Prob(H_p \ge 1) \ge z/(z+3) \ge z/5$, so $\Prob(H_p = 0) \le 1 - z/5 \le e^{-z/5} \le e^{-z/8}$.
+
+If $z > 2$, set $r = \lfloor z \rfloor \ge 2$ and $x = p/r$. Since $1 - (1 - x)^r \le rx = p$, a $\mathrm{Bernoulli}(p)$ subset stochastically dominates the union of $r$ independent $\mathrm{Bernoulli}(x)$ layers. In each layer, $2\Delta/(xs) = 2r\Delta/(ps) \le 2r/z \le 2$ and $1/(x^2 s) = r^2/(p^2 s) \le z^2/(p^2 s) \le 1$, so each layer hits $S$ with probability at least $1/(1 + 2 + 1) = 1/4$. Independence across layers gives
+\[
+  \Prob(H_p = 0) \le \left(\frac{3}{4}\right)^{\!r} \le e^{-r/4} \le e^{-z/8},
+\]
+because $\lfloor z \rfloor \ge z/2$ for $z > 2$. Finally, $s \le \binom{t}{2} < t^2$ implies $p\sqrt{s} \ge ps/t$, and $\Delta < t$ implies $ps/\Delta \ge ps/t$, so $pt \ge 1$ gives $z \ge ps/t$. When $s \le 1/p$, $\Delta \le s$ and $p^2 s \le p\sqrt{s}$ give $z = p^2 s$.
+\end{proof}
+
+\subsection{Internal Common Neighbors of an Adaptive Winner}\label{sec:switch}
+
+When $p$ drops below $n^{-1/4}$, a fixed pair in $V$ has $np^2 = o(\sqrt{n})$ common neighbors, so subtracting the branch set $B^*(G)$ of size $t \asymp \sqrt{n}$ could in principle wipe out all common neighbors of a missing pair if $B^*(G)$ concentrated them internally. The next lemma rules out that obstruction by a constrained switching on $B^*(G)$ that never conditions outside edges on winning.
+
+\begin{lemma}\label{lem:switch}
+For every fixed $\xi > 0$, whp simultaneously for all $t \in [a\sqrt{n}, b\sqrt{n}]$, every pair of distinct vertices in $B^*(G)$ has at most $\xi np^2$ common neighbors inside $B^*(G)$.
+\end{lemma}
+
+\begin{proof}
+Since $pt \asymp d \gg L$, Chernoff's bound and a union over $\binom{n}{t} \le e^{O(\sqrt{n}L)}$ sets give a constant $C = C_{a,b} > 0$ such that whp every $t$-set in $G$ spans at most $Cpt^2$ edges (with failure probability $e^{-\Omega(d\sqrt{n})}$). Call this event $\mathcal{E}_{\mathrm{cap}}$.
+
+If $\xi np^2 \ge t$, the assertion is vacuous because $|B^*(G)| = t$. Assume therefore that $\xi np^2 < t$. Fix $t \in [a\sqrt{n}, b\sqrt{n}]$ and two distinct vertices $u, v \in V$. Let $B_{uv}(G)$ be the $\prec$-first maximizer of $e(G[B])$ over all $t$-subsets $B \subseteq V$ required to contain $\{u,v\}$. If $u, v \in B^*(G)$, then $B^*(G) = B_{uv}(G)$ because every competitor containing $\{u,v\}$ was already available globally.
+
+Call a graph $G$ \emph{bad} for $(t, u, v)$ if $G \in \mathcal{E}_{\mathrm{cap}}$ and $u, v$ have more than $\xi np^2$ common neighbors inside $B = B_{uv}(G)$. On $\mathcal{E}_{\mathrm{cap}}$, we have $\sum_{w \in B} d_B(w) = 2e(G[B]) \le 2Cpt^2$, so at most $8Cpt$ vertices of $B$ have internal degree greater than $t/4$. Since $8Cpt / (np^2) = O(1/d) = o(1)$, for large $n$ there are at least $\xi np^2/2$ common neighbors of $u$ and $v$ in $B$ whose internal degree in $B$ is at most $t/4$. Set
+\[
+  \ell = \min\bigl(\lfloor \xi np^2 / 2 \rfloor,\ \lfloor t / 20 \rfloor\bigr).
+\]
+Since $\xi np^2 < t$, we have $\ell \ge \lfloor \xi np^2 / 20 \rfloor = \Omega_\xi(d^2)$ for large $n$.
+
+For a bad graph $G$, pick deterministically the first $\ell$ common neighbors $R \subseteq B \setminus \{u,v\}$ of $u$ and $v$ having $d_B(w) \le t/4$. For each $w \in R$, delete the two edges $uw, vw$ and insert two edges from $w$ to an unordered pair of former non-neighbors of $w$ in $B \setminus (R \cup \{u,v\})$. Each $w \in R$ has at least $t - 1 - t/4 - t/20 - 2 \ge 0.6t$ non-neighbors in $B \setminus (R \cup \{u,v\})$, and the candidate edge sets for distinct $w \in R$ are pairwise disjoint (each inserted edge has one endpoint in $R$ and the other outside $R$). Thus each bad graph $G$ produces at least $(ct^2)^\ell$ distinct output graphs $G'$ for an absolute constant $c > 0$.
+
+Every output $G'$ has the same total edge count as $G$, so $\Prob(G') = \Prob(G)$ under $G(n,p)$. Moreover, $e(G'[B]) = e(G[B])$, and for every $t$-subset $B' \subseteq V$ containing $\{u,v\}$, each $w \in R \cap B'$ loses the two edges $uw, vw$ and gains at most two edges in $B'$, while any $w \in R \setminus B'$ contributes no gained edges to $B'$. Hence $e(G'[B']) \le e(G[B'])$ for all $B' \supseteq \{u,v\}$, so $B$ remains the $\prec$-first constrained maximizer $B_{uv}(G')$ and still satisfies $e(G'[B]) \le Cpt^2$.
+
+Conversely, given an output graph $G'$ with $B = B_{uv}(G')$ and $e(G'[B]) \le Cpt^2$, reversing the switch requires choosing $\ell$ vertices $R \subseteq B \setminus \{u,v\}$ and two edges incident to each $w \in R$ inside $G'[B]$. The number of preimages of $G'$ is at most
+\[
+  \sum_{|R|=\ell} \prod_{w \in R} \binom{d_{G'[B]}(w)}{2}
+  \le \frac{1}{\ell!}\left(\sum_{w \in B} d_{G'[B]}(w)^2\right)^{\!\ell}
+  \le \frac{(2Cpt^3)^\ell}{\ell!},
+\]
+using $d_{G'[B]}(w) \le t$ and $\sum_{w \in B} d_{G'[B]}(w) \le 2Cpt^2$. Double counting with $G(n,p)$-probability weights and using $\ell! \ge (\ell/e)^\ell$ bounds the probability that $G$ is bad for $(t, u, v)$ by
+\[
+  \frac{(2Cpt^3)^\ell}{\ell!\,(ct^2)^\ell}
+  \le \left(\frac{C' pt}{\ell}\right)^{\!\ell}
+  = \bigl(O_\xi(1/d)\bigr)^{\Omega_\xi(d^2)}
+  = \exp\bigl(-\Omega_\xi(d^2 \log d)\bigr).
+\]
+Since $d \gg L$, a union bound over all $O(\sqrt{n})$ sizes $t$ and $\binom{n}{2}$ pairs $\{u,v\}$ yields $o(1)$.
+\end{proof}
+
+The constraint that competitors contain $\{u,v\}$ is needed for monotonicity: deleting $uw, vw$ lowers the score of competitors containing $\{u,v\}$ and $w$, whereas an unconstrained competitor omitting $u$ or $v$ could gain edges from $w$ without losing both $uw$ and $vw$.
+
+\subsection{Hall's Condition and Proof of Theorem~\ref{thm:routing}(i)}\label{sec:hall}
+
+For a given $t \in [a\sqrt{n}, b\sqrt{n}]$, let $J = J(G)$ be the graph of non-edges of $G[B^*(G)]$, and assume $F_t(G) \ge 0$, so $|J| \le n - t$. To connect every missing pair in $J$ by a length-$2$ path with distinct interior vertices in $V \setminus B^*(G)$, it suffices by Hall's marriage theorem that every nonempty $S \subseteq J$ satisfies $|\Gamma(S)| \ge |S|$, where $\Gamma(S)$ is the set of vertices $w \in V \setminus B^*(G)$ adjacent to both endpoints of at least one pair in $S$. We verify Hall's condition simultaneously for all $t \in [a\sqrt{n}, b\sqrt{n}]$ in two ranges of $s = |S|$.
+
+\paragraph{Range 1: $1 \le s \le n/2$.}
+First ignore $B^*(G)$ and consider an arbitrary deterministic graph $S$ of $s$ pairs on at most $t$ labelled vertices, with maximum degree $\Delta$ and parameter $z = \min(p^2 s, p\sqrt{s}, ps/\Delta)$. For each vertex $w$ outside the support of $S$ (there are $n - O(t) = (1-o(1))n$ such vertices), the event that $w$ covers at least one pair of $S$ is independent across $w$ and occurs with probability $h_S \ge 1 - e^{-cz}$ by Lemma~\ref{lem:hit}. The number of such deterministic pair graphs $S$ of size $s$ is at most $\binom{\binom{n}{2}}{s} \le n^{2s}$. We split into three subcases with a large fixed constant $C_0 > 0$:
+\begin{itemize}[nosep,leftmargin=2em]
+\item \emph{$s \le 1/p$.} Here $z = p^2 s \le p$, so $h_S \ge c_1 p^2 s$. By Chernoff's bound, the number of hits outside the support of $S$ is at least $c_2 np^2 s$ except with probability at most $e^{-c_3 np^2 s}$. Since $np^2 s = d^2 s \gg sL$, this beats $n^{2s}$. Applying Lemma~\ref{lem:switch} with $\xi = c_2/2$, at most $\xi np^2 s$ hits lie inside $B^*(G)$, leaving $|\Gamma(S)| \ge (c_2/2)np^2 s \gg s$.
+\item \emph{$s > 1/p$ and $z \le C_0$.} Here $h_S \ge c_4 z$, so Chernoff gives at least $c_5 nz$ hits outside the support of $S$ except with probability at most $e^{-c_6 nz}$. Since $pt \ge 1$, Lemma~\ref{lem:hit} gives $nz \ge nps/t \ge c_7 ds \gg sL$, beating $n^{2s}$ and exceeding $2s$. Moreover, $s > 1/p$ and $\Delta \le s$ give $z \ge \min(p, p/\sqrt{p}, p) = p$, so $nz \ge np = d\sqrt{n} \gg t$. Subtracting at most $t$ vertices of $B^*(G)$ still leaves $|\Gamma(S)| \ge s$.
+\item \emph{$z > C_0$.} The probability that fewer than $2n/3$ vertices outside the support of $S$ hit $S$ is at most $2^n (e^{-cz})^{n/4} \le e^{-c' zn}$ once $C_0$ is large enough. Again $zn \ge c_7 ds \gg sL$, which absorbs $n^{2s}$, and subtracting $|B^*(G)| = t = o(n)$ leaves $|\Gamma(S)| \ge 2n/3 - t > n/2 \ge s$.
+\end{itemize}
+Thus whp Hall's condition holds simultaneously for every $t \in [a\sqrt{n}, b\sqrt{n}]$ and every $S \subseteq J$ with $1 \le |S| \le n/2$.
+
+\paragraph{Range 2: $s > n/2$.}
+Suppose $F_t(G) \ge 0$ and Hall fails at some $S \subseteq J$ with $s = |S| > n/2$. Since $|J| \le n - t$, there is a set $W \subseteq V \setminus (B^*(G) \cup \Gamma(S))$ of size $k = n - t - s + 1 \ge 1$ such that no vertex of $W$ covers any pair of $S$, and $|J \setminus S| \le k - 1$.
+
+Fix a deterministic set $W \subseteq V$ of size $k \ge 1$. Expose $G - W$ and compute its $\prec$-first maximizer $B_W = B^*(G - W)$ using the restricted label order. On the event $\{W \cap B^*(G) = \emptyset\}$, Lemma~\ref{lem:det3} gives $B^*(G) = B_W$. Form the missing-pair graph $J_W$ of $G[B_W]$ (if $|J_W| > n - t$, skip $W$). Delete at most $k - 1$ pairs from $J_W$ in all possible ways, keeping only resulting subgraphs $S$ with $|S| > n/2$. Since $|J_W| \le n$, the number of such candidate subgraphs $S$ for a given $W$ is at most $\sum_{j=0}^{k-1}\binom{n}{j} \le (en)^k$ (note $k \le n/2$).
+
+Now discard the avoidance event $\{W \cap B^*(G) = \emptyset\}$ (Remark~\ref{rem:indep}). Conditional on $G - W$, the $k$ vertices of $W$ test each resulting fixed pair graph $S$ independently. Since $|S| > n/2$ and $pt \ge 1$, Lemma~\ref{lem:hit} gives $z \ge p|S|/t \ge c_8 d$, so every vertex of $W$ misses $S$ with probability at most $e^{-c_9 d}$ independently across $W$. Summing over $k \ge 1$, all $\binom{n}{k} \le n^k$ choices of $W$, and all candidate subgraphs $S$ gives failure probability at most
+\[
+  \sum_{k \ge 1} n^k (en)^k e^{-c_9 k d}
+  = \sum_{k \ge 1} \bigl(e n^2 e^{-c_9 d}\bigr)^k = o(n^{-1/2}),
+\]
+because $d \gg L$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:routing}(i)]
+For $t \le \sqrt{2n}$, $F_t(G) \ge n - t - \binom{t}{2} \ge 0$ for large $n$ (say $t = \lfloor \sqrt{n} \rfloor$), so $T(G) \ge \lfloor \sqrt{n} \rfloor$ deterministically. On the other hand, since $q \ge \varepsilon$, for a large constant $b = b(\varepsilon)$ and any $t \ge b\sqrt{n}$, having $F_t(G) \ge 0$ requires $M_t(G) \ge N_t - n + t \ge (1 - \varepsilon/2)N_t \ge (p + \varepsilon/2)N_t$. By Chernoff's bound and a union over $\binom{n}{t}$ sets, $\Prob(F_t(G) \ge 0) = o(1)$ for $t = \lceil b\sqrt{n}\rceil$, so by strict monotonicity of $F_t$ (Lemma~\ref{lem:det2}), $T(G) \in [\lfloor \sqrt{n}\rfloor, \lceil b\sqrt{n}\rceil]$ whp. Applying the union bound of Ranges~1 and~2 over this window gives a length-$2$ routing of all missing pairs of $B^*(G)$ at $t = T(G)$ whp, hence $\tcl(G) \ge T(G)$ whp. Combined with Lemma~\ref{lem:det2}, $\tcl(G) = T(G)$ whp.
+\end{proof}
+
+\begin{remark}\label{rem:greedy-matching}
+In the denser range $p^2\sqrt{n}/\log n \to \infty$, Range~2 can alternatively be proved by extracting a single $\mu$-matching inside $S$ with $\mu = \lceil n/(4t)\rceil$ via the greedy bound $|M| \ge \lceil |S|/(2t-3)\rceil$ (formalized in \texttt{DeterministicCore} as \texttt{exists\_greedy\_matching} and \texttt{hall\_matching\_rounding}). For $p \le n^{-1/4}$, a single $\mu$-matching is missed with probability $(1-p^2)^\mu \approx 1$, so testing the full remaining pair graph via Lemma~\ref{lem:hit} is essential.
+\end{remark}
+
+\subsection{Sharp Obstruction Below the Logarithmic Scale}\label{sec:obstruction}
+
+\begin{proof}[Proof of Theorem~\ref{thm:routing}(ii)]
+Assume $p = o(1)$, $d = p\sqrt{n} \to \infty$, and $d \le (\frac{1}{2\sqrt{2}} - \varepsilon)\log n$ for a fixed $\varepsilon \in (0, \frac{1}{2\sqrt{2}})$. Put $\eta = \varepsilon/2$, so that
+\[
+  (\sqrt{2} + 2\eta)\left(\frac{1}{2\sqrt{2}} - \varepsilon\right)
+  = \frac{1}{2} - \frac{3}{2\sqrt{2}}\varepsilon - \varepsilon^2
+  < \frac{1}{2} - \varepsilon.
+\]
+We first note that $T(G) = (1 + o(1))\sqrt{2n}$ whp. Indeed, for any fixed $\delta > 0$, Chernoff's bound gives $\Prob(M_t \ge \delta N_t) \le \binom{n}{t} e^{-\Omega_\delta(t^2 \log(\delta/p))} = o(1)$ uniformly for $t \in [\sqrt{n}, 2\sqrt{n}]$ (since $p = o(1)$ and $t^2 \gg \sqrt{n}L$). Thus $M_t = o(n)$ whp throughout $[\sqrt{n}, 2\sqrt{n}]$, so $F_t = n - t - \binom{t}{2} + o(n)$ changes sign at $(1+o(1))\sqrt{2n}$, giving $T(G) = (1+o(1))\sqrt{2n}$ whp by Lemma~\ref{lem:det2}.
+
+Now consider any integer $t \in [(1-\eta)\sqrt{2n},\, (1+\eta)\sqrt{2n}]$ and any $t$-subset $B \subseteq V$. Each vertex $w \in V \setminus B$ has no neighbor in $B$ independently with probability
+\[
+  q^t = \exp\bigl(-(1 + o(1))pt\bigr) \ge \exp\bigl(-(\sqrt{2} + 2\eta)d\bigr)
+\]
+for large $n$, because $p = o(1)$ implies $\log(1-p) = -(1+o(1))p$ and $pt \le (1+\eta)\sqrt{2}\,d$. The expected number of outside vertices isolated from $B$ is therefore
+\[
+  \mu_t = (n - t)q^t \ge (1 - o(1))n\,e^{-(\sqrt{2}+2\eta)d} \ge \frac{2}{3}n^{1/2 + \varepsilon}
+\]
+for large $n$. Put $b_n = \frac{1}{2}\mu_t \ge \frac{1}{3}n\,e^{-(\sqrt{2}+2\eta)d} \ge \frac{1}{3}n^{1/2+\varepsilon}$. By Chernoff's lower-tail inequality, the probability that fewer than $b_n$ outside vertices are isolated from $B$ is at most $\exp(-b_n/4) = \exp(-\Omega(n^{1/2+\varepsilon}))$. Since there are at most $n\binom{n}{t} \le \exp(O(\sqrt{n}L))$ choices of $(t, B)$ and $n^{1/2+\varepsilon} \gg \sqrt{n}L$, whp every $B$ of size $t \in [(1-\eta)\sqrt{2n}, (1+\eta)\sqrt{2n}]$ has at least $b_n$ outside vertices with no neighbor in $B$.
+
+On this event, let $B$ be the branch set of any $K_t$-subdivision in $G$ of size $t = \tcl(G)$. Every non-edge of $G[B]$ must be joined by a path whose first interior vertex outside $B$ is adjacent to a branch vertex in $B$, regardless of the path length, and these first interior vertices are pairwise distinct. Consequently, if $t \ge (1-\eta)\sqrt{2n}$, then $\binom{t}{2} - e(G[B]) \le (n - t) - b_n$, so $F_t(G) \ge b_n$. Since $F_{T+1}(G) < 0$ and Lemma~\ref{lem:det2} bounds each downward step by $F_j - F_{j+1} \le j + 1 \le 2\sqrt{n}$ (for $T = (1+o(1))\sqrt{2n}$), we obtain
+\[
+  T(G) - \tcl(G) + 1 \ge \frac{F_{\tcl}(G) - F_{T+1}(G)}{T(G) + 1}
+  \ge \frac{b_n}{2\sqrt{n}}
+  = \Omega\!\left(\sqrt{n}\,e^{-(\sqrt{2}+2\eta)d}\right)
+  = \Omega(n^\varepsilon) \longrightarrow \infty.
+\]
+If instead $\tcl(G) < (1-\eta)\sqrt{2n}$, then $T(G) - \tcl(G) = \Omega(\sqrt{n})$, which is even larger. Since $2\eta = \varepsilon$, this proves Theorem~\ref{thm:routing}(ii).
+\end{proof}
+
+\section{Superconcentration, Sharpness, and \texorpdfstring{$G(n,m)$}{G(n,m)} Transfer}\label{sec:conc}
+
+\subsection{Variance Bounds: Proof of Theorem~\ref{thm:conc}(ii)}\label{sec:super}
+
+The finite $p$-biased cube identities below are formalized in Lean~4.37.0 in \texttt{\small TCLGnp/ProbabilityCore.lean}.
+
+\begin{proof}[Proof of Theorem~\ref{thm:conc}(ii)]
+Fix $0 < a \le b < \infty$ and an integer $t \in [a\sqrt{n}, b\sqrt{n}]$. For each unordered pair $e \in \binom{V}{2}$, define the pivotal indicator
+\[
+  D_e = M_t(G + e) - M_t(G - e) \in \{0, 1\},
+\]
+which is independent of $\ind_{e \in G}$ (Lean: \texttt{\small maxInducedEdges\_config\_mono\_and\_lip}). If $e \in E(G)$ and $D_e = 1$, deleting $e$ strictly reduces $M_t$, so $e$ belongs to $E(G[B])$ for every optimal $t$-set $B$, and in particular $e \in E(G[B^*(G)])$ (Lean: \texttt{\small pivotal\_edge\_mem\_every\_maximizer}). Independence of $D_e$ and $\ind_{e \in G}$ gives $\Prob(e \in G,\, D_e = 1) = p\,\Prob(D_e = 1)$ (Lean: \texttt{\small cubeExpect\_indicator\_mul\_flipDiff}). By vertex-permutation symmetry, $\delta = \Prob(D_e = 1)$ is the same for all $e$, so summing over all $\binom{n}{2}$ pairs yields (Lean: \texttt{\small symmetric\_influence\_bound})
+\begin{equation}\label{eq:inf-sum}
+  p\binom{n}{2}\delta \le \E\bigl[e(G[B^*(G)])\bigr] = \E M_t.
+\end{equation}
+
+\paragraph{Sparse Efron--Stein bound ($p = o(1)$).}
+Expose the edges of $G$ sequentially as $e_1, \dots, e_{\binom{n}{2}}$. For each $e$, the martingale difference is the conditional expectation of $M_t - \E_e M_t$, where $\E_e$ averages over $\ind_{e \in G}$ alone. By orthogonality of martingale differences and conditional Jensen's inequality,
+\[
+  \Var(M_t) \le \sum_e \E\,\Var_e(M_t) = pq \sum_e \Prob(D_e = 1) \le q\,\E M_t,
+\]
+using~\eqref{eq:inf-sum}. As noted in Section~\ref{sec:obstruction}, for every $p = o(1)$ we have $M_t = o(n)$ whp (and $M_t \le \binom{t}{2} \le b^2 n/2$), so $\E M_t = o(n)$ and hence $\Var(M_t) \le q\,\E M_t = o(n)$.
+
+\paragraph{Talagrand superconcentration ($p \le 1 - \varepsilon$ and $p\sqrt{n}/\log n \to \infty$).}
+For $p\sqrt{n}/\log n \to \infty$, we have $pN_t \asymp p n = \sqrt{n}\,d \gg \sqrt{n}L$. By multiplicative Chernoff, $\Prob(\Bin(N_t, p) \ge 4pN_t) \le e^{-pN_t}$, so a union over $\binom{n}{t} \le e^{O(\sqrt{n}L)}$ sets gives $\E M_t \le 4pN_t + N_t\binom{n}{t}e^{-pN_t} = O_{a,b}(pt^2)$. Substituting into~\eqref{eq:inf-sum} gives $\delta = O_{a,b}(t^2/n^2) = O_{a,b}(1/n)$.
+
+Let $\Delta_e M_t = M_t - \E_e M_t = (\ind_{e \in G} - p)D_e$. Because $D_e \in \{0,1\}$ is independent of $\ind_{e \in G}$, direct evaluation yields (Lean: \texttt{talagrandDeriv\_L2\_sq}, \texttt{talagrandDeriv\_L1}, \texttt{talagrand\_norm\_ratio})
+\[
+  \|\Delta_e M_t\|_2^2 = pq\delta,
+  \qquad
+  \|\Delta_e M_t\|_1 = 2pq\delta,
+  \qquad
+  \frac{\|\Delta_e M_t\|_2}{\|\Delta_e M_t\|_1} = \frac{1}{2\sqrt{pq\delta}} = \Omega_{a,b}(\sqrt{n}).
+\]
+(If $\delta = 0$, then $M_t$ is constant and $\Var(M_t) = 0$.) Talagrand's $L^1$--$L^2$ inequality for the $p$-biased cube~\cite[Theorem~1.5, eq.~(1.2)]{Tal94} (see also Cordero-Erausquin and Ledoux~\cite[eqs.~(12)--(13)]{CL12}) states that for an absolute constant $K > 0$ and every centered function $f$ on $\{0,1\}^{\binom{n}{2}}$,
+\[
+  \|f\|_2^2 \le K \log\!\left(\frac{2}{pq}\right) \sum_e \frac{\|\Delta_e f\|_2^2}{\log\bigl(e_{\mathrm{Euler}}\|\Delta_e f\|_2 / \|\Delta_e f\|_1\bigr)},
+\]
+with zero terms contributing zero. Applying this to $f = M_t - \E M_t$ and substituting~\eqref{eq:inf-sum} gives
+\[
+  \Var(M_t)
+  \le C_{a,b}\,\frac{\log(2/(pq))}{\log n}\,\binom{n}{2}pq\delta
+  \le C_{a,b}\,\frac{\log(2/(pq))}{\log n}\,q\,\E M_t
+  \le C_{a,b,\varepsilon}\,\frac{pq\,t^2\log(2/(pq))}{\log n}.
+\]
+Since $t \le b\sqrt{n}$ and $q \ge \varepsilon$, this is at most $C'_{a,b,\varepsilon}\,p\log(2/p)\,n/\log n = o(n)$.
+\end{proof}
+
+\subsection{Two-Point Concentration of \texorpdfstring{$T(G)$}{T(G)}}\label{sec:two-point}
+
+\begin{proposition}\label{prop:two-point-T}
+Fix $\varepsilon \in (0,1)$, and suppose $p \le 1 - \varepsilon$ with either $p = o(1)$ or $p\sqrt{n}/\log n \to \infty$. Let $\Phi(t) = \E F_t(G(n,p))$ and let $t_0 = \max\{t \le n : \Phi(t) \ge 0\}$. Then there exists a deterministic $\tau \in \{t_0 - 1, t_0\}$ such that $T(G(n,p)) \in \{\tau, \tau + 1\}$ whp. In particular, combined with Theorem~\ref{thm:routing}(i), this proves Theorem~\ref{thm:conc}(i) whenever $p\sqrt{n}/\log n \to \infty$.
+\end{proposition}
+
+\begin{proof}
+We first verify that $\E M_t = (p + o(1))N_t$ uniformly on $[a\sqrt{n}, b\sqrt{n}]$ for fixed $0 < a \le b < \infty$. If $p = o(1)$, we already know $\E M_t = o(n) = o(N_t)$. If $p\sqrt{n}/\log n \to \infty$ with $p$ bounded away from $0$ (or in general whenever $p\sqrt{n}/\log n \to \infty$), Chernoff's bound gives $\Prob(\Bin(N_t, p) \ge (p + \eta)N_t) \le \exp(-c_\eta t^2)$ for any fixed $\eta > 0$, beating $\binom{n}{t} \le e^{O(\sqrt{n}L)}$, while a fixed $t$-set already has mean $pN_t$; hence $\E M_t = (p + o(1))N_t$.
+
+Therefore, on any compact window $I = \{t \in \N : |t/\sqrt{2n/q} - 1| \le \delta_0\}$ (with fixed $\delta_0 \in (0,1/4)$),
+\[
+  \Phi(t) = n - (q + o(1))\binom{t}{2} - t,
+\]
+so $\Phi(t) \ge c_\varepsilon n$ at the left endpoint of $I$ and $\Phi(t) \le -c_\varepsilon n$ at the right endpoint. Taking expectations in Lemma~\ref{lem:det2} gives, uniformly for $t \in I$,
+\begin{equation}\label{eq:phi-step}
+  -(t + 1) \le \Phi(t + 1) - \Phi(t) \le \frac{2\E M_{t+1}}{t+1} - (t+1) = -(q - o(1))t.
+\end{equation}
+Thus $t_0 \sim \sqrt{2n/q}$ lies in the interior of $I$, along with $t_0 - 1, t_0 + 1, t_0 + 2$, and $|\Phi(t)| = O_\varepsilon(t)$ at all four points. Since $\Phi(t_0) - \Phi(t_0+1) \ge (q - o(1))t_0$, at least one of the following holds:
+\begin{itemize}[nosep,leftmargin=2em]
+\item \emph{Case 1: $\Phi(t_0) \ge qt_0/3$.} Then $\Phi(t_0 + 2) < \Phi(t_0 + 1) - (q - o(1))t_0 \le -qt_0/2$ for large $n$. By Theorem~\ref{thm:conc}(ii), $\Var(F_t) = \Var(M_t) = o(n) = o(q^2 t_0^2)$, so Chebyshev's inequality gives $F_{t_0} > 0 > F_{t_0 + 2}$ whp. By strict monotonicity of $F_t$ (Lemma~\ref{lem:det2}), $T(G) \in \{t_0, t_0 + 1\}$ whp.
+\item \emph{Case 2: $\Phi(t_0 + 1) \le -qt_0/3$.} Then $\Phi(t_0 - 1) \ge \Phi(t_0) + (q - o(1))t_0 \ge qt_0/2$ for large $n$, so Chebyshev gives $F_{t_0 - 1} > 0 > F_{t_0 + 1}$ whp, and $T(G) \in \{t_0 - 1, t_0\}$ whp. \qedhere
+\end{itemize}
+\end{proof}
+
+\subsection{Second-Order Location in Range \texorpdfstring{$p^2\sqrt{n}/\log n \to \infty$}{p\^{}2 sqrt(n)/log n -> infty}}\label{sec:loc}
+
+We now prove Theorem~\ref{thm:gap}(iii), together with the coarse location lemma and raw second-moment scaling used in Section~\ref{sec:sharp}. Throughout this subsection, fix $\varepsilon \in (0,1)$, assume $p \le 1 - \varepsilon$ and $p^2\sqrt{n}/L \to \infty$, and fix $0 < a \le b < \infty$. Note that $p \gg n^{-1/4}\sqrt{L}$ implies $pt \gg n^{1/4}\sqrt{L} \gg L^3$, so $L^{3/2}/\sqrt{pt} = o(1)$.
+
+\begin{lemma}[Coarse location of $M_t$]\label{lem:loc}
+Under $p \le 1 - \varepsilon$ and $p^2\sqrt{n}/L \to \infty$, uniformly for $t \in [a\sqrt{n}, b\sqrt{n}]$,
+\[
+  \E M_t = pN_t + \sqrt{\frac{pq}{2}}\,t^{3/2}\sqrt{L} + O_{a,b,\varepsilon}(\sqrt{p}\,t^{3/2}),
+\]
+$|M_t - \E M_t| = O_{a,b,\varepsilon}(\sqrt{p}\,t^{3/2})$ whp, and
+\[
+  m_1(t) = pN_t + \sqrt{\frac{pq}{2}}\,t^{3/2}\sqrt{L} + O_{a,b,\varepsilon}\!\left(\frac{\sqrt{p}\,t^{3/2}}{\sqrt{L}}\right).
+\]
+\end{lemma}
+
+\begin{proof}
+Write $N = N_t$ and $A = A_t = \frac{t}{2}L + O_{a,b}(t)$. For $z = \Delta/N = o(p)$ with $\Delta = \Theta(\sqrt{p}\,t^{3/2}\sqrt{L})$, the signed Kullback--Leibler expansion is
+\begin{equation}\label{eq:KL}
+  N D(p + z \Vert p) = \frac{\Delta^2}{2pqN} + \frac{(2p - 1)\Delta^3}{6p^2 q^2 N^2} + O_\varepsilon\!\left(\frac{\Delta^4}{p^3 N^3}\right).
+\end{equation}
+Since $L^{3/2}/\sqrt{pt} = o(1)$, the cubic term divided by $t$ is $O_{a,b,\varepsilon}(L^{3/2}/\sqrt{pt}) = o(1)$, and the quartic error is smaller still. By Chernoff above and a single Stirling mass below,
+\begin{equation}\label{eq:tail}
+  \log \Prob(\Bin(N,p) \ge pN + \Delta) = -\frac{\Delta^2}{2pqN} + o(t)
+\end{equation}
+uniformly for $\Delta = \Theta(\sqrt{p}\,t^{3/2}\sqrt{L})$.
+
+\emph{Upper bound.} Bracketing $A = \frac{t}{2}L + O_{a,b}(t)$ in~\eqref{eq:tail} gives the stated estimate for $m_1(t)$ with remainder $O_{a,b,\varepsilon}(\sqrt{p}\,t^{3/2}/\sqrt{L})$, since the logarithmic slope at $m_1$ is $\Theta_\varepsilon(\lambda)$ with $\lambda = \sqrt{L/(pt)}$. For $Y \sim \Bin(N,p)$, the mass ratios $\Prob(Y = j+1)/\Prob(Y = j)$ decrease with $j$ and are at most $e^{-c\lambda}$ for $j \ge m_1$, where $c = c_{a,b,\varepsilon} > 0$. Summing from $m_1 + x$ upward yields $\Prob(M_t \ge m_1 + x) \le e^{-c\lambda x}$ for $x \ge 0$, whence $\E[(M_t - m_1)_+] = O_{a,b,\varepsilon}(1/\lambda + 1) = o(\sqrt{p}\,t^{3/2})$ and $M_t \le m_1 + \sqrt{p}\,t^{3/2}$ whp.
+
+\emph{Lower bound.} Put $m = m_1 - 1$, $\Delta = m - pN$, and let $X$ count the $t$-sets $B$ with $e(G[B]) \ge m$. By definition of $m_1$, $\E X > 1$. For two $t$-sets $B, B'$ overlapping in $i = \alpha t$ vertices ($0 \le i \le t$), let $H = \binom{i}{2}$ and $\rho = H/N \le \alpha^2$. Since $\Var(e(B) + e(B')) = 2pq(N + H)$ and common edges carry weight $2$, tilting $e(B) + e(B')$ by $\vartheta = \Delta/(pqN(1+\rho))$ gives a cubic log-mgf error $O_\varepsilon(pN\vartheta^3) = o(t)$, so
+\[
+  \Prob(e(B) \ge m,\ e(B') \ge m) \le \exp\!\left(-\frac{\Delta^2}{pqN(1+\rho)} + o(t)\right).
+\]
+Since $\Delta^2/(2pqN) = A + o(t) = \frac{t}{2}L + O_{a,b}(t)$,
+\[
+  \frac{\Prob(e(B) \ge m,\ e(B') \ge m)}{\Prob(e(B) \ge m)^2}
+  \le \exp\!\left(tL\,\frac{\alpha^2}{1+\alpha^2} + O_{a,b}(t)\right).
+\]
+For $i = 0$, the overlap probability is at most $1$. For $1 \le i \le t$,
+\[
+  \Prob(|B \cap B'| = i)
+  = \frac{\binom{t}{i}\binom{n-t}{t-i}}{\binom{n}{t}}
+  \le \left(\frac{et^2}{in}\right)^{\!i}
+  = \exp\!\left(-\frac{\alpha}{2}tL + O_{a,b}(t)\right),
+\]
+using $t^2/n = O(1)$ and $\alpha\log(1/\alpha) \le 1/e$. By the algebraic identity (Lean: \texttt{\small second\_moment\_poly\_identity}, \texttt{\small second\_moment\_poly\_nonpos})
+\[
+  \frac{\alpha^2}{1+\alpha^2} - \frac{\alpha}{2} = -\frac{\alpha(1-\alpha)^2}{2(1+\alpha^2)} \le 0,
+\]
+summing over $0 \le i \le t$ yields $\E[X^2]/(\E X)^2 \le e^{Ct}$ for a constant $C = C_{a,b,\varepsilon} > 0$, so Paley--Zygmund gives $\Prob(M_t \ge m) \ge e^{-Ct}$.
+
+Finally, $M_t$ is $1$-Lipschitz in the edge indicators, and $\{M_t \ge m\}$ is certified by any $m$ present edges of an optimal $t$-set. Talagrand's convex-distance inequality~\cite{Tal95} therefore gives
+\begin{equation}\label{eq:tal-convex}
+  \Prob(M_t \le m - u)\,\Prob(M_t \ge m) \le \exp\!\left(-\frac{u^2}{4m}\right).
+\end{equation}
+Since $m = O_{a,b}(pt^2)$, taking $u = C'\sqrt{p}\,t^{3/2}$ for large $C' = C'_{a,b,\varepsilon}$ gives $\Prob(M_t \le m - u) \le e^{-t}$, completing the proof.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:gap}(iii)]
+By Theorem~\ref{thm:routing}(i) and Proposition~\ref{prop:two-point-T}, $\tcl(G) = T(G) = t_0 + O(1)$ whp, where $|\Phi(t_0)| = O_\varepsilon(t_0)$. Set $u = \sqrt{2n/q}$ and $s = t_0 - u$. By Lemma~\ref{lem:loc},
+\[
+  n - \frac{q}{2}t_0(t_0 - 1) - t_0 + \sqrt{\frac{pq}{2}}\,t_0^{3/2}\sqrt{L} + O_\varepsilon(\sqrt{p}\,t_0^{3/2}) = O_\varepsilon(t_0).
+\]
+Since $n = \frac{q}{2}u^2$, comparing $qus + \frac{q}{2}s^2$ against the excess first yields $s = O_\varepsilon(\sqrt{p}\,n^{1/4}\sqrt{L} + 1)$. Substituting back, the terms $\frac{q}{2}s^2$, $(\frac{q}{2}-1)t_0$, and replacing $t_0^{3/2}$ by $u^{3/2}$ contribute $O_\varepsilon(pL + 1)$ after dividing by $qu$. Hence
+\[
+  s = \sqrt{\frac{p}{2q}}\,u^{1/2}\sqrt{L} + O_\varepsilon(\sqrt{p}\,n^{1/4} + pL + 1)
+  = \left(\frac{p^2}{2q^3}\right)^{\!1/4} n^{1/4}\sqrt{L} + O_\varepsilon(\sqrt{p}\,n^{1/4}),
+\]
+since $pL \le \sqrt{p}\,L \ll \sqrt{p}\,n^{1/4}$ and $\sqrt{p}\,n^{1/4} \gg L^{1/4} \to \infty$ when $p^2\sqrt{n}/L \to \infty$.
+\end{proof}
+
+For later comparison with the truncated second moment of Section~\ref{sec:gap}, we also record the exact divergence of the untruncated second moment at $m_1(t) - 1$.
+
+\begin{proposition}[Raw second-moment ratio]\label{prop:sm}
+Let $X$ count the $t$-sets with at least $m_1(t) - 1$ edges. For fixed $p \in (0,1)$ and $t \in [a\sqrt{n}, b\sqrt{n}]$, writing $D_0 = \log(n/t) = \frac{1}{2}L + O_{a,b}(1)$,
+\[
+  \log\frac{\E[X^2]}{(\E X)^2} = \Theta_{a,b,p}\!\left(t\,\frac{(\log L)^2}{L}\right) \longrightarrow +\infty,
+\]
+with overlap $i = t - \lfloor 2t\log D_0 / D_0\rfloor$ contributing at least $\exp((2+o(1))t(\log D_0)^2/D_0)$.
+\end{proposition}
+
+\begin{proof}
+Write $x = 1 - \alpha = (t - i)/t$ and $A = A_t$. By Stirling's formula, $\log\Prob(|B \cap B'| = i) = -\alpha A + t(-\alpha\log\alpha - 2x\log x) + O(L)$. Combining with the joint Chernoff bound of Lemma~\ref{lem:loc} and the exact identity (Lean: \texttt{overlap\_uncancelled\_coeff})
+\[
+  \frac{2\alpha^2}{1+\alpha^2} - \alpha = -\frac{\alpha x^2}{1+\alpha^2},
+\]
+the overlap-$i$ contribution $R_i$ satisfies
+\begin{equation}\label{eq:Ri-upper}
+  \frac{\log R_i}{t} \le -\frac{\alpha x^2}{1+\alpha^2}\,\frac{A}{t} - \alpha\log\alpha - 2x\log x + O_{a,b,p}\!\left(\frac{L^{3/2}}{\sqrt{t}} + \frac{L}{t}\right).
+\end{equation}
+For $\alpha \le 1/2$, the right-hand side is at most $\alpha(\log(1/\alpha) + 2 - cL)$, which is negative. For $\alpha \ge 1/2$, it is at most $2x\log(e/x) - cLx^2$; splitting at $x = 1/L$ and completing the square on $[1/L, 1/2]$ bounds the maximum by $O((\log L)^2/L)$. For the matching lower bound at $r = \lfloor 2t\log D_0/D_0\rfloor$, $i = t - r$, require the common block of $H = \binom{i}{2}$ edges and each of the two private blocks of $N - H$ edges to attain the ceilings of their means plus $2H\Delta/(N+H)$ and $(N-H)\Delta/(N+H)$ respectively. Three independent Stirling masses give joint log probability at least $-\Delta^2/(pq(N+H)) - O_p(\sqrt{t}\,L^{3/2} + L)$, matching~\eqref{eq:Ri-upper} up to $o(1/D_0)$ and yielding $\log R_i \ge (2+o(1))t(\log D_0)^2/D_0$.
+\end{proof}
+
+\subsection{Sharpness and Fixed-Edge Transfer: Proof of Theorem~\ref{thm:sharp}}\label{sec:sharp}
+
+Fix $p \in (0,1)$.
+
+\paragraph{Part (i): single value on a density-$1$ set of $n$.}
+Write $\Phi(n,t) = \E F_t(G(n,p))$. Coupling $G(n,p) \subset G(n+1,p)$ by adding one vertex cannot decrease $M_t$, so $\Phi(n+1, t) \ge \Phi(n, t) + 1$ for every $t$. Put $\varepsilon_n = (\log n)^{-1/4}$ and call $n$ \emph{bad} if $|\Phi(n,t)| \le \varepsilon_n t$ for some $t \in I(n)$, where $I(n)$ is the window of Proposition~\ref{prop:two-point-T}. On any dyadic interval $n \in [X, 2X]$, at most $O_p(\sqrt{X})$ distinct integers $t$ belong to $\bigcup_{n \in [X,2X]} I(n)$. Since $\Phi(n,t)$ increases by at least $1$ per unit step in $n$, each such $t$ spoils at most $2\varepsilon_X t + 1 = O_p(\varepsilon_X \sqrt{X} + 1)$ integers $n \in [X, 2X]$. Hence at most $O_p(\varepsilon_X X) = o(X)$ integers $n \in [X, 2X]$ are bad. Summing over dyadic intervals shows that the bad set has natural density $0$.
+
+For every good $n$, let $t_0(n)$ be the last $t \in I(n)$ with $\Phi(n,t) \ge 0$. Then $\Phi(n, t_0) > \varepsilon_n t_0$ and $\Phi(n, t_0 + 1) < -\varepsilon_n (t_0 + 1)$. Applying Theorem~\ref{thm:conc}(ii) and Chebyshev's inequality at $t_0$ and $t_0 + 1$ gives
+\[
+  \Prob(F_{t_0} < 0) + \Prob(F_{t_0 + 1} \ge 0)
+  = O_p\!\left(\frac{n/\log n}{\varepsilon_n^2 n}\right)
+  = O_p\!\left((\log n)^{-1/2}\right) = o(1).
+\]
+By Lemma~\ref{lem:det2} and Theorem~\ref{thm:routing}(i), $\tcl(G(n,p)) = T(G(n,p)) = t_0(n)$ whp along the density-$1$ good set.
+
+\paragraph{Part (ii): necessity of two values for infinitely many $n$.}
+Fix $\xi \in (0, 1/4)$. Let $t \to \infty$ and consider integers $n$ in the crossing window
+\[
+  W(t) = \bigl[\lfloor (1 - \xi)qt^2/2 \rfloor,\ \lceil (1 + \xi)qt^2/2 \rceil\bigr].
+\]
+Uniformly for $n \in W(t)$, Lemma~\ref{lem:loc} gives $N_t - M_t = (1 + o_P(1))qN_t \ge n/2$ whp.
+
+We first show there exists $\eta = \eta(p) > 0$ such that for all sufficiently large $t$, all $n \in W(t)$, and every $a \in \Z$, $\Prob_p(M_t = a) \le 1 - \eta$. Suppose $A = \{M_t = a\}$ has $\Prob_p(A) \ge 1 - \eta$, and set $p' = p + h$ with $h = 1/n < q$. The likelihood ratio $L_{\mathrm{LR}} = d\Prob_{p'}/d\Prob_p$ factorizes over the $\binom{n}{2}$ independent edges. By the exact one-edge identity and exponential bound (Lean: \texttt{likelihood\_ratio\_one\_edge}, \texttt{likelihood\_ratio\_prod\_bound}),
+\[
+  \frac{(p+h)^2}{p} + \frac{(q-h)^2}{q} = 1 + \frac{h^2}{pq},
+  \qquad
+  \E_p[L_{\mathrm{LR}}^2] = \left(1 + \frac{1}{pqn^2}\right)^{\!\binom{n}{2}} \le \exp\!\left(\frac{1}{2pq}\right).
+\]
+By Cauchy--Schwarz, $\Prob_{p'}(A^c) = \E_p[\ind_{A^c} L_{\mathrm{LR}}] \le e^{1/(4pq)}\sqrt{\eta}$. In the monotone coupling $(G_p, G_{p'})$, each absent edge of $G_p$ is added independently with probability $1/(qn)$. Conditional on $G_p$, adding any non-edge of $G_p[B^*(G_p)]$ strictly increases $M_t$. Since $N_t - M_t \ge n/2$ whp,
+\[
+  \Prob\bigl(M_t(G_{p'}) > M_t(G_p)\bigr) \ge 1 - \left(1 - \frac{1}{qn}\right)^{\!n/2} - o(1) = 1 - e^{-1/(2q)} - o(1).
+\]
+On the other hand, $\Prob(M_t(G_{p'}) \ne M_t(G_p)) \le \Prob_p(A^c) + \Prob_{p'}(A^c) \le \eta + e^{1/(4pq)}\sqrt{\eta}$. Choosing $\eta = \eta(p) > 0$ small enough that $\eta + e^{1/(4pq)}\sqrt{\eta} < \frac{1}{2}(1 - e^{-1/(2q)})$ gives a contradiction for large $t$.
+
+Now put $g(n) = \Prob(F_t(G(n,p)) \ge 0)$, which is nondecreasing in $n$ and increases from $o(1)$ at the left endpoint of $W(t)$ to $1 - o(1)$ at the right endpoint by Lemma~\ref{lem:loc}. Deleting a uniformly random vertex $v$ from $G_{n+1} \sim G(n+1, p)$ yields a copy of $G_n \sim G(n,p)$. Always $F_t(G_n) \le F_t(G_{n+1}) - 1$, and whenever $v \notin B^*(G_{n+1})$ we have $M_t(G_n) = M_t(G_{n+1})$, hence $F_t(G_n) = F_t(G_{n+1}) - 1$. Therefore
+\[
+  g(n+1) - g(n) = \Prob\bigl(F_t(G_{n+1}) \ge 0 > F_t(G_n)\bigr)
+  \le \Prob\bigl(F_t(G_n) = -1\bigr) + \frac{t}{n+1}
+  \le 1 - \eta + o(1)
+\]
+uniformly on $W(t)$. Letting $n \in W(t)$ be the first index with $g(n) \ge \eta/3$, we have $g(n) \le 1 - \eta/3$ for large $t$. By Theorems~\ref{thm:routing}(i) and~\ref{thm:conc}(i), $\Prob(\tcl(G(n,p)) \ge t) = g(n) + o(1)$ and $\tcl(G(n,p)) \in \{t - 1, t\}$ whp, forcing both $\Prob(\tcl = t - 1)$ and $\Prob(\tcl = t)$ to be at least $\eta/3 - o(1)$.
+
+\paragraph{Part (iii): transfer to $G(n,m)$.}
+Let $p_m = m/\binom{n}{2} \to p \in (0,1)$, pick $\omega = \omega(n)$ with $1 \ll \omega \ll \sqrt{n}$, and put $p_{\pm} = p_m \pm \omega/n$. In a common random edge-order coupling, $G(n, p_-) \subseteq G(n, m) \subseteq G(n, p_+)$ whp by the binomial CLT. By Russo's formula and~\eqref{eq:inf-sum}, for every $p'$ near $p_m$,
+\[
+  \frac{\partial}{\partial p'}\E_{p'} M_t = \sum_e \E_{p'}[D_e] = O_{a,b}(t^2).
+\]
+Integrating across $[p_-, p_+]$ changes $\Phi(t)$ by $O(\omega t^2/n) = O(\omega) = o(t)$. Selecting the deterministic pair $\{\tau, \tau + 1\}$ and its two strict margins $\pm ct$ at $p_m$ via Proposition~\ref{prop:two-point-T}, those same margins persist at $p_-$ and $p_+$, so both $\tcl(G(n, p_-))$ and $\tcl(G(n, p_+))$ lie in $\{\tau, \tau + 1\}$ whp. Monotonicity sandwiches $\tcl(G(n,m)) \in \{\tau, \tau + 1\}$ whp.
+
+For the variance bound in $G(n,m)$, let $Z = |E(G(n, p_m))|$ and $a_0 = \E_{p_m} M_t$. By the binomial CLT, $\Prob(Z \ge m)$ and $\Prob(Z \le m)$ are both at least a positive constant $c_0$. In the random edge-order coupling, monotonicity of $M_t$ makes $\E[(M_t - a_0)_+^2 \mid Z = k]$ nondecreasing in $k$ and $\E[(M_t - a_0)_-^2 \mid Z = k]$ nonincreasing in $k$. Hence
+\[
+  \E\bigl[(M_t - a_0)_+^2 \mid Z = m\bigr] \le \frac{\E_{p_m}[(M_t - a_0)_+^2]}{\Prob(Z \ge m)},
+  \qquad
+  \E\bigl[(M_t - a_0)_-^2 \mid Z = m\bigr] \le \frac{\E_{p_m}[(M_t - a_0)_-^2]}{\Prob(Z \le m)}.
+\]
+Adding the two inequalities yields $\Var_{G(n,m)}(M_t) \le \E[(M_t - a_0)^2 \mid Z = m] \le c_0^{-1}\Var_{p_m}(M_t)$. \hfill$\square$
+
+\section{The Exact First-Moment Gap and Third-Order Asymptotics}\label{sec:gap}
+
+Throughout this section, fix $p \in (0,1)$ and fixed constants $0 < a \le b < \infty$, and let $t \in [a\sqrt{n}, b\sqrt{n}]$ be a deterministic integer. All implicit constants may depend on $a, b, p$.
+
+\subsection{Scales and Local Binomial Estimates}\label{sec:gap-scales}
+
+Put $v = pq$, $\sigma = \sqrt{vt}$, and set
+\[
+  K = \frac{n^{7/16}}{\sqrt{L}},
+  \qquad
+  \lambda = \sqrt{\frac{L}{t}},
+  \qquad
+  h = pt + c\sigma\sqrt{L},
+  \qquad
+  c = \frac{3\sqrt{2}}{4},
+  \qquad
+  u = \sqrt{2} - c = \frac{\sqrt{2}}{4},
+  \qquad
+  \theta = \frac{\sqrt{2}}{2}\frac{\sqrt{L}}{\sigma}.
+\]
+Here $K$ measures a penalty in log counts, and one unit of log count corresponds to order $1/\lambda$ edges. Notice that $1 - c^2/2 = 7/16$ and $1/2 - u^2/2 = 7/16$, which uniquely balances the outer and inner degree tails (Lean: \texttt{theoremD\_inner\_exponent}, \texttt{theoremD\_outer\_inner\_balance}, \texttt{theoremD\_balance\_optimal}).
+
+Let $D(r \Vert p) = r\log(r/p) + (1-r)\log((1-r)/q)$ and $Y \sim \Bin(N_t, p)$. Near the upper crossing, $\Prob(Y \ge Nr)$ lies between $e^{-N_t D(r \Vert p)}/(N_t + 1)$ and $e^{-N_t D(r \Vert p)}$ at integer $N_t r$ by the mass at the mode under parameter $r$ and Chernoff's bound. Since $A_t = \frac{t}{2}L + O(t)$, bracketing with $r = p + C\sqrt{L/t}$ and comparing adjacent integers gives $N_t D(m_1/N_t \Vert p) = A_t + O(L)$. Because $D(p + x \Vert p) = x^2/(2v) + O_p(|x|^3)$ and $D'(p + x) = x/v + O_p(x^2)$ (differentiating in the first argument), uniformly for $m = m_1(t) + O(K/\lambda)$ and $r = m/N_t$,
+\begin{equation}\label{eq:gap-ent}
+  (r - p)t = \sqrt{2}\,\sigma\sqrt{L} + O\!\left(\frac{\sigma}{\sqrt{L}}\right),
+  \qquad
+  \log\bigl[e^{A_t}\Prob(Y = m)\bigr] = \bigl(\sqrt{2/v} + o(1)\bigr)\lambda\bigl(m_1(t) - m\bigr) + O(L).
+\end{equation}
+The same estimate holds for the upper tail $\Prob(Y \ge m)$. Indeed, shifting $m$ by $D_0 K/\lambda$ for any fixed $D_0$ moves $rt$ by $O(D_0 n^{3/16}/L) = o(\sigma/\sqrt{L})$ and $K = o(t)$. For any fixed bound on $|m - m_1(t)|/(K/\lambda)$, the constants in~\eqref{eq:gap-ent} and in the local estimates~\eqref{eq:gap-tails}--\eqref{eq:gap-inc} below are uniform in $D_0$ for all $n \ge n_0(D_0)$.
+
+\begin{lemma}[Local binomial bounds and product inequality]\label{lem:gap-local}
+Uniformly for $m = m_1(t) + O(D_0 K/\lambda)$ ($n \ge n_0(D_0)$) and $r = m/N_t$, let $Z \sim \Bin(t-1, r)$ and $W \sim \Bin(t, p)$. Then:
+\begin{equation}\label{eq:gap-tails}
+  \Prob(Z < h - 1) \asymp \frac{n^{-1/16}}{\sqrt{L}},
+  \qquad
+  \Prob(W > h) \asymp \frac{n^{-9/16}}{\sqrt{L}}.
+\end{equation}
+For fixed $\eta \in (0, 1/2)$, define $g(x) = \theta(h - x)_+ + \exp(-\theta(x - h)_+)$. Then
+\begin{equation}\label{eq:gap-soft}
+  \E\bigl(e^{\eta g(Z)} - 1\bigr) = O\!\left(\frac{n^{-1/16}}{\sqrt{L}}\right).
+\end{equation}
+For every integer $1 \le k \le t/L^4$, $U \sim \Bin(t - k, p)$, and $b_k = r(k - 1)$,
+\begin{equation}\label{eq:gap-inc}
+  \E\exp\bigl\{\theta(U + b_k - h) - 2\theta(h - U - b_k)_+\bigr\}
+  = O\!\left(\frac{n^{-9/16}}{\sqrt{L}}\right).
+\end{equation}
+Finally, for independent edge variables on $B$ and nonnegative functions $f_i$ depending only on edges incident to vertex $i \in B$,
+\begin{equation}\label{eq:finner}
+  \E\prod_{i \in B} f_i \le \prod_{i \in B} (\E f_i^2)^{1/2}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+At the integers nearest the relevant thresholds, the standardized locations are $-u\sqrt{L} + O(1/\sqrt{L})$ for $Z$ (including the variance shift from $p$ to $r$) and $c\sqrt{L} + O(1/\sqrt{L})$ for $W$ and $U + b_k$ (since $k \le t/L^4$ implies $(r-p)k = O(\sqrt{t}/L^{7/2}) = o(\sigma/\sqrt{L})$ and the variance change shifts the standardized location by $O(L^{-7/2})$). By Stirling's formula and Taylor expansion (valid because $L^{3/2}/\sqrt{t} = o(1)$), the binomial point masses at the thresholds are respectively $\Theta(n^{-1/16}/\sqrt{t})$ and $\Theta(n^{-9/16}/\sqrt{t})$.
+
+The log forward mass ratio $\log((a_0 - j)z/((j+1)(1-z)))$ of $\Bin(a_0, z)$ decreases in $j$; at the thresholds it equals $(1/2 + o(1))\theta$ for $Z$ and $-(3/2 + o(1))\theta$ for $W$ and $U$. Each outward tail therefore sums over order $1/\theta \asymp \sqrt{t/L}$ comparable masses with geometric decay beyond, giving~\eqref{eq:gap-tails}. In~\eqref{eq:gap-soft}, $e^{\eta g(x)} - 1$ is $O(e^{-\theta(x-h)})$ above $h$ and grows at log-rate $\eta\theta < \theta/2$ below $h$, so both sides decay geometrically at rate at least $(\frac{1}{2} - \eta)\theta$. In~\eqref{eq:gap-inc}, the log-weight slopes are $3\theta$ below $h - b_k$ and $\theta$ above $h - b_k$, against a mass slope of $-(3/2 + o(1))\theta$, so both tails decay geometrically at rate at least $(1/2 - o(1))\theta$. This proves~\eqref{eq:gap-tails}--\eqref{eq:gap-inc}.
+
+For~\eqref{eq:finner}, integrate out one edge indicator at a time by Cauchy--Schwarz on its two incident factors, replacing each factor by its conditional root mean square; since distinct edges correspond to independent variables, these replacements commute on each factor. (Conditioning the product law at $r = m/N_t$ on $\{Y = m\}$ costs at most $N_t + 1$ for an upper bound on any nonnegative expectation, because $\Prob_r(Y = m) \ge 1/(N_t + 1)$.)
+\end{proof}
+
+\subsection{Necessary Penalty from One-Swap Optimality}\label{sec:gap-lower}
+
+\begin{proposition}\label{prop:gap-lower}
+There exists a fixed constant $\delta = \delta(a, b, p) > 0$ such that $M_t \le m_1(t) - \delta K/\lambda = m_1(t) - \delta\sqrt{t/n^{1/8}}\,n^{7/16}/L$ whp; that is, $m_1(t) - M_t = \Omega_{a,b,p}(n^{11/16}/L)$ whp.
+\end{proposition}
+
+\begin{proof}
+Fix a deterministic $t$-subset $B \subseteq V$. If $B$ maximizes $e(G[\cdot])$ among all $t$-sets, then for every $v \in B$ and $w \notin B$, swapping $v$ for $w$ gives $d_B(v) \ge d_B(w) - 1$ (Lean: \texttt{maximizer\_swap\_ineq}). Hence either $\max_{w \notin B} d_B(w) \le h$, or $\min_{v \in B} d_B(v) \ge h - 1$.
+
+The outer event $\{\max_{w \notin B} d_B(w) \le h\}$ is independent of $Y = e(G[B])$, and by~\eqref{eq:gap-tails} its probability is at most $(1 - \Prob(W > h))^{n - t} \le e^{-c_0 K}$. For the inner event $\{\min_{v \in B} d_B(v) \ge h - 1\}$ conditional on $\{Y = m\}$ (for any $m \in [m_1 - \delta K/\lambda,\, m_1 + K/\lambda]$), apply~\eqref{eq:finner} under parameter $r = m/N_t$ to the indicators $f_i = \ind_{\{d_B(i) \ge h - 1\}}$ and condition on $\{Y = m\}$ at cost at most $N_t + 1$. By~\eqref{eq:gap-tails}, this conditional probability is at most
+\[
+  (N_t + 1)\bigl(1 - \Prob(Z < h - 1)\bigr)^{t/2} \le e^{-c_1 K}.
+\]
+Summing over all $\binom{n}{t}$ sets $B$ and all $m \in [m_1 - \delta K/\lambda,\, m_1 + K/\lambda]$ using~\eqref{eq:gap-ent} gives probability at most $\exp((\sqrt{2/v}\,\delta + o(1))K - \min(c_0, c_1)K) = o(1)$ for sufficiently small fixed $\delta > 0$. The upper tail $\{M_t > m_1 + K/\lambda\}$ already vanishes by~\eqref{eq:gap-ent} without testing optimality.
+\end{proof}
+
+\subsection{Truncated Second Moment with Two-Sided Degree Control}\label{sec:gap-upper}
+
+The raw second moment at $m_1 - 1$ diverges because near-identical sets inherit anomalously dense cores (Proposition~\ref{prop:sm}). To prove existence at $m_1 - \Theta(K/\lambda)$, we count $t$-sets whose internal degree distribution and subset edge densities are controlled, and then exploit goodness on \emph{both} sets of an overlapping pair.
+
+\begin{proposition}\label{prop:gap-upper}
+There exists a fixed constant $D_0 = D_0(a, b, p) > 0$ such that $M_t \ge \lfloor m_1(t) - D_0 K/\lambda \rfloor$ whp; that is, $m_1(t) - M_t = O_{a,b,p}(n^{11/16}/L)$ whp.
+\end{proposition}
+
+\begin{proof}
+Set $m = \lfloor m_1(t) - D_0 K/\lambda \rfloor$ for a large fixed constant $D_0$ to be chosen at the end, and put $r = m/N_t$. Fix $\eta \in (0, 1/2)$ and a large constant $C > 0$ (chosen independently of $D_0$, valid for all $n \ge n_0(D_0)$ by Lemma~\ref{lem:gap-local}). Call a $t$-subset $B \subseteq V$ \emph{good} if $e(G[B]) = m$ and the following three conditions hold:
+\begin{enumerate}[label=\textup{(\arabic*)},nosep,leftmargin=2em]
+\item $\sum_{i \in B} g(d_B(i)) \le CK$, where $g(x) = \theta(h - x)_+ + \exp(-\theta(x - h)_+)$.
+\item For every subset $S \subset B$ of size $1 \le k \le t/L^4$,
+\[
+  \sum_{i \in S} \bigl|d_S(i) - r(k - 1)\bigr| \le \frac{k}{\theta}.
+\]
+\item For every subset $S \subset B$ of size $t/L^4 < k \le t/2$, deleting $S$ removes at least $r D_k - Ck\sqrt{t\log(et/k)}$ edges from $G[B]$, where $D_k = N_t - \binom{t-k}{2}$.
+\end{enumerate}
+
+\paragraph{Goodness holds conditional on $\{e(G[B]) = m\}$.}
+We check that under the uniform law given $\{e(G[B]) = m\}$, each of~(1)--(3) fails with probability $o(1)$, by comparing with the independent product law $\Prob_r$ at conditioning cost at most $N_t + 1$.
+\begin{itemize}[nosep,leftmargin=2em]
+\item For~(1), apply~\eqref{eq:finner} under $\Prob_r$ to $f_i = \exp(\frac{\eta}{2} g(d_B(i)))$. Using $1 + y \le e^y$ and~\eqref{eq:gap-soft},
+\[
+  \E_r \exp\!\left(\frac{\eta}{2}\sum_{i \in B} g(d_B(i))\right)
+  \le \bigl(\E_r e^{\eta g(Z)}\bigr)^{t/2}
+  = \exp\bigl(O(K)\bigr).
+\]
+By Markov's inequality, failure of~(1) has conditional probability at most $(N_t + 1)\exp(O(K) - \eta CK/2) = o(1)$ for large fixed $C$ (independent of $D_0$).
+\item For~(2), write $\sum_{i \in S} |d_S(i) - r(k-1)| = \max_{\sigma \in \{\pm 1\}^S} \sum_{i \in S} \sigma_i (d_S(i) - r(k-1))$. For $k = 1$ the sum is $0$. For $2 \le k \le t/L^4$ and fixed $\sigma \in \{\pm 1\}^S$, the signed sum is a centered sum of $\binom{k}{2}$ independent edge terms, each with coefficient $\sigma_i + \sigma_j \in \{-2, 0, 2\}$ (range at most $2$). By Hoeffding's inequality, the probability of exceeding $k/\theta$ is at most $\exp(-2(k/\theta)^2 / (4\binom{k}{2})) \le \exp(-1/\theta^2)$. Since $1/\theta^2 = 2vt/L$, a union over $2^k \binom{t}{k}$ choices of $(S, \sigma)$ for $2 \le k \le t/L^4$ costs at most $\exp(O(t/L^3))$ and absorbs $N_t + 1$.
+\item For~(3), deleting $S$ removes $D_k \le kt$ independent edges under $\Prob_r$. Hoeffding bounds the lower-tail failure for a fixed $S$ by $\exp(-2C^2 k^2 t \log(et/k) / D_k) \le \exp(-2C^2 k\log(et/k))$, which beats $\binom{t}{k} \le (et/k)^k$ and $N_t + 1$ for large $C$.
+\end{itemize}
+
+Let $Z_*$ be the number of good $t$-sets, and $P_* = \Prob(B \text{ is good}) = (1 - o(1))\Prob(Y = m)$. By~\eqref{eq:gap-ent},
+\begin{equation}\label{eq:EZstar}
+  \E Z_* = e^{A_t} P_* = \exp\bigl((\sqrt{2/v}\,D_0 + o(1))K\bigr).
+\end{equation}
+By symmetry, $\E[Z_*^2]/(\E Z_*)^2$ equals the conditional expected number of good sets $B'$ given that a fixed set $B$ is good, divided by $\E Z_*$. We split by the overlap $i = |B \cap B'| = t - k$ into three regimes.
+
+\paragraph{Regime A: nearly identical sets ($1 \le k \le t/L^4$).}
+Condition on the entire induced graph $G[B]$ being good. Write $B' = (B \setminus S) \cup D$ with $S \subseteq B$, $D \subseteq V \setminus B$, $|S| = |D| = k$. Put $a_i = d_B(i) - h$ for $i \in S$ and $x_j = d_{B \setminus S}(j) + b_k - h$ for $j \in D$, where $b_k = r(k - 1)$.
+
+If $B'$ is good, equality of edge counts $e(G[B']) = e(G[B]) = m$ gives
+\begin{equation}\label{eq:eq-count}
+  \sum_{j \in D} d_{B'}(j) - e(D) = \sum_{i \in S} d_B(i) - e(S).
+\end{equation}
+Because $d_{B'}(j) = d_{B \setminus S}(j) + d_D(j)$, we have $x_j - (d_{B'}(j) - h) = r(k - 1) - d_D(j)$ identically. Condition~(2) applied to $D \subset B'$ therefore gives
+\[
+  \sum_{j \in D} \bigl|x_j - (d_{B'}(j) - h)\bigr| \le \frac{k}{\theta}.
+\]
+Furthermore, summing degrees inside $S$ and $D$ and applying condition~(2) on $B$ and $B'$ respectively gives
+\[
+  \bigl|2e(S) - rk(k - 1)\bigr| = \left|\sum_{i \in S}\bigl(d_S(i) - r(k-1)\bigr)\right| \le \frac{k}{\theta},
+  \qquad
+  \bigl|2e(D) - rk(k - 1)\bigr| \le \frac{k}{\theta}.
+\]
+Since $|S| = |D| = k$, the $rk(k-1)$ terms cancel, and dividing by $2$ yields
+\[
+  |e(D) - e(S)| \le \frac{1}{2}\!\left(\frac{k}{\theta} + \frac{k}{\theta}\right) = \frac{k}{\theta}.
+\]
+Subtracting $kh$ from both sides of~\eqref{eq:eq-count} and applying condition~(1) on $B$ (namely $\sum_{i \in S}\theta(-a_i)_+ \le CK$) and on $B'$ (namely $\sum_{j \in D}\theta(h - d_{B'}(j))_+ \le CK$) now yields
+\[
+  \theta\sum_{j \in D} x_j \ge \theta\sum_{i \in S} a_i - 2k \ge \theta\sum_{i \in S} (a_i)_+ - CK - 2k,
+  \qquad
+  \theta\sum_{j \in D} (-x_j)_+ \le CK + k.
+\]
+Combining these two inequalities gives $3CK + 4k - \theta\sum_S (a_i)_+ + \theta\sum_D (x_j - 2(-x_j)_+) \ge 0$, so the indicator that $B'$ is good is bounded pointwise by
+\begin{equation}\label{eq:pointwise-6}
+  \ind_{\{B' \text{ is good}\}}
+  \le e^{3CK + 4k}\prod_{i \in S} e^{-\theta(a_i)_+} \prod_{j \in D} e^{\theta x_j - 2\theta(-x_j)_+}.
+\end{equation}
+Notice that~\eqref{eq:pointwise-6} uses goodness of $B'$ only to derive the deterministic bound; we now drop all other conditions on $B'$ and take the expectation over the fresh edges between $D$ and $B \setminus S$, which are independent of $G[B]$ and pairwise disjoint across $j \in D$. By~\eqref{eq:gap-inc}, each factor in the $D$-product has expectation at most $C' K / n$. On the $S$-side, condition~(1) on $B$ gives $\sum_{i \in B} e^{-\theta(a_i)_+} \le \sum_{i \in B} g(d_B(i)) \le CK$. For nonnegative weights, the sum of products over $k$-subsets is at most the $k$th power of the sum divided by $k!$. Summing over $k$ (including $k = 0$, the set $B$ itself), the conditional expected number of good sets $B'$ in Regime~A is at most
+\[
+  1 + e^{3CK}\sum_{k \ge 1} \frac{(CK)^k}{k!}\,\frac{(C' K)^k}{k!}\,e^{4k}
+  \le e^{C'' K},
+\]
+where $C''$ depends only on $C$ and $C'$, not on $D_0$. Choosing $D_0 > C''/\sqrt{2/v}$ makes the normalized contribution $e^{C''K}/\E Z_* = o(1)$ by~\eqref{eq:EZstar}. The second term $-2\theta(-x_j)_+$ in~\eqref{eq:pointwise-6}, coming from degree control on the \emph{incoming} vertices $D \subset B'$, is what preserves the outer Gaussian tail prefactor.
+
+\paragraph{Regime B: intermediate deletions ($t/L^4 < k \le t/2$).}
+Given a good $G[B]$, the $D_k = N_t - \binom{t-k}{2}$ edges added to form $B'$ are fresh. By condition~(3) on $B$, reaching $e(G[B']) = m$ requires these $D_k$ fresh edges to exceed their mean $pD_k$ by at least $(r - p)D_k - Ck\sqrt{t\log(et/k)} = (1 - o(1))(r - p)D_k$, since $\log(et/k) = O(\log L)$ and $r - p = \Theta(\sqrt{L/t})$. By Chernoff's bound and $D_k = kt - \binom{k+1}{2} \ge \frac{3}{4}kt$, the probability for a fixed $(S, D)$ is at most
+\[
+  \exp\!\left(-(1 - o(1))D_k\frac{(r - p)^2}{2v}\right)
+  = \exp\!\left(-(1 - o(1))\frac{D_k}{t}L\right)
+  \le \exp\!\left(-\left(\frac{3}{4} - o(1)\right)kL\right).
+\]
+Since the number of choices $\binom{t}{k}\binom{n-t}{k}$ has logarithm at most $(\frac{1}{2} + o(1))kL$, even the unnormalized expected number of such $B'$ is $o(1)$.
+
+\paragraph{Regime C: small and moderate intersections ($0 \le i \le t/2$).}
+In this regime we drop goodness in the joint numerator (keeping only $\{e(G[B]) = e(G[B']) = m\}$) and replace $P_*$ by $(1-o(1))\Prob(Y = m)$ in the denominator. Let $I$ be the overlap of two independent uniform $t$-sets, $H = \binom{i}{2}$, $\rho = H/N_t$, and $z = i/t \in [0, 1/2]$. Choosing $i$ elements inside $B$ gives $\Prob(I = i) \le (C_1/i)^i$ for all $i \ge 1$.
+\begin{itemize}[nosep,leftmargin=2em]
+\item \emph{$0 \le i \le L^2$.} Condition on the common edge count $j = e(G[B \cap B'])$. The ratio of the conditional probability $\Prob(e(G[B]) = m \mid e(G[B \cap B']) = j)$ to $\Prob(Y = m)$ is
+\[
+  \frac{(m)_j (N_t - m)_{H - j}}{(N_t)_H\,p^j q^{H - j}}
+  = \exp\bigl(O(H\lambda + H^2/N_t)\bigr) = 1 + o(1)
+\]
+uniformly over $0 \le j \le H$, since $H \le L^4$ and $\lambda = \sqrt{L/t}$. Squaring and averaging over $j$ gives total contribution at most $1 + o(1)$.
+\item \emph{$L^2 < i \le \delta_0 t$ (small fixed $\delta_0 > 0$).} Let $s = D'(r)$ and $\psi(s) = \log(q + pe^s)$. Applying Chernoff to $e(G[B]) + e(G[B'])$ with tilt $s$ and dividing by $\Prob(Y = m)^2 \ge (N_t + 1)^{-2} e^{-2N_t D(r \Vert p)}$ yields a ratio at most
+\[
+  (N_t + 1)^2 \exp\bigl(H[\psi(2s) - 2\psi(s)]\bigr) \le \exp\bigl(O(L) + C_2 i^2 L / t\bigr),
+\]
+using $\psi(2s) - 2\psi(s) = O(s^2) = O(L/t)$. For $L^2 < i \le \sqrt{t}$, we have $i^2 L/t = o(i)$, while for $\sqrt{t} < i \le \delta_0 t$, we have $\log i \ge (\frac{1}{4} - o(1))L$. Choosing $\delta_0$ small enough yields $\exp(-\Omega(i\log i))$ after multiplying by $\Prob(I = i) \le (C_1/i)^i$, which sums to $o(1)$.
+\item \emph{$\delta_0 t < i \le t/2$.} Tilt $e(G[B]) + e(G[B'])$ by $\vartheta = (r - p)/(v(1 + \rho))$. Its variance is $2v(N_t + H)$ with cubic log-mgf remainder $O(N_t \lambda^3) = o(tL)$. Dividing by $\Prob(Y = m)^2$ and multiplying by $\Prob(I = i) \le \exp(-\frac{z}{2}tL + O(t))$ gives logarithm at most
+\[
+  tL\left[\frac{z^2}{1 + z^2} - \frac{z}{2} + o(1)\right]
+  = tL\left[-\frac{z(1 - z)^2}{2(1 + z^2)} + o(1)\right],
+\]
+using $N_t(r - p)^2/(2v) \sim \frac{t}{2}L$ and $\rho \le z^2$. For $z \in [\delta_0, 1/2]$ the bracket is bounded above by a negative constant, so this range also contributes $o(1)$.
+\end{itemize}
+Combining Regimes~A, B, and~C gives $\E[Z_*^2]/(\E Z_*)^2 \le 1 + o(1)$, so $Z_* \ge 1$ whp by Chebyshev's inequality. Thus $M_t \ge m$ whp.
+\end{proof}
+
+\begin{remark}[Finite-size behavior of the bulk overlap exponent]\label{rem:finite-size}
+Although the bulk overlap exponent $-z(1-z)^2/(2(1+z^2))$ in Regime~C is strictly negative for every $z \in (0,1)$, the lower-order $O(t)$ entropy terms slow its convergence at moderate $n$. At $t = 2\sqrt{n}$ and $p = 1/2$, the finite-$n$ bulk exponent at $z = 1/2$ remains positive up to $n = 10^{10}$ and turns negative only around $n \sim 10^{12}$ (approaching its asymptotic limit $-0.05$ gradually). Small-$n$ evaluations of the second-moment overlap sum therefore do not reflect the asymptotic sign.
+\end{remark}
+
+\subsection{Transfer to Subdivisions and Third-Order Expansion}\label{sec:gap-transfer}
+
+\begin{proof}[Proof of Theorem~\ref{thm:gap}(i)--(ii)]
+Combining Propositions~\ref{prop:gap-lower} and~\ref{prop:gap-upper} proves $m_1(t) - M_t = \Theta_{a,b,p}(n^{11/16}/L)$ whp. To obtain the explicit formula for $M_t$ and transfer to $t_{\FM} - \tcl(G(n,p))$, work on a fixed compact window of positive multiples of $\sqrt{n}$. Set $a(x) = x\log(en/x)$ and $N(x) = x(x - 1)/2$, and define $r(x) > p$ implicitly by $D(r(x) \Vert p) = a(x)/N(x)$. Since $A_t = a(t) + O(L)$ by Stirling's formula, \eqref{eq:gap-ent} and the mean value theorem yield
+\[
+  J_t = j(t) + O(L/\lambda),
+  \qquad
+  j(x) = n - x - N(x)\bigl(1 - r(x)\bigr).
+\]
+Implicit differentiation gives $r'(x) = O(\sqrt{L/x}/x)$, so $j'(x) = -(q + o(1))x$. For $t \ge C_p\sqrt{n}$ sufficiently large, $N_t - n + t - 1 \ge (p + q/2)N_t$, so Chernoff beats $\binom{n}{t}$ and excludes later crossings; hence $t_{\FM} \sim \sqrt{2n/q}$. From $J_{t_{\FM}} \ge 0 > J_{t_{\FM} + 1}$ we get $j(t_{\FM}) = O(\sqrt{n} + L/\lambda)$. For any fixed $b_0 > 0$ and $t = t_{\FM} - \lfloor b_0 n^{3/16}/L \rfloor$,
+\[
+  J_t = (q + o(1))\,t_{\FM}\,b_0\,\frac{n^{3/16}}{L}.
+\]
+Because $F_t - J_t = M_t - m_1(t)$, taking $b_0$ small and large in turn and applying Propositions~\ref{prop:gap-lower} and~\ref{prop:gap-upper} gives $F_t < 0$ for small $b_0$ and $F_t > 0$ for large $b_0$ whp. By strict monotonicity of $F_t$ (Lemma~\ref{lem:det2}) and Theorem~\ref{thm:routing}(i), $t_{\FM} - \tcl(G(n,p)) = \Theta_p(n^{3/16}/L)$ whp.
+
+For the explicit expansion, Taylor expanding $D(r(x) \Vert p) = a(x)/N(x)$ gives
+\[
+  \bigl(r(x) - p\bigr)N(x) = \sqrt{2v N(x) a(x)} + O(a(x))
+  = \sqrt{v}\,x^{3/2}\sqrt{\log(en/x)} + O(xL).
+\]
+The $O(tL + L/\lambda)$ error in approximating $m_1(t)$ is $o(n^{11/16}/L)$, proving the second display of Theorem~\ref{thm:gap}(i). Put $x_0 = \sqrt{2n/q}$. From the slope of $j(x)$ and $j(t_{\FM}) = O(\sqrt{n} + L/\lambda)$, we first obtain $t_{\FM} - x_0 = O(\sqrt{x_0 L})$. On this interval, the square-root excess $\sqrt{v}\,x^{3/2}\sqrt{\log(en/x)}$ has derivative $O(\sqrt{x_0 L})$, so replacing $x$ by $x_0$ costs $O(x_0 L)$, and the quadratic remainder from $n - x - qN(x)$ also costs $O(x_0 L)$. Dividing by $q x_0$ yields
+\[
+  t_{\FM} = x_0 + \sqrt{\frac{p}{q}}\,x_0^{1/2}\sqrt{\log\!\left(\frac{en}{x_0}\right)} + O(L).
+\]
+Since $L = o(n^{3/16}/L)$, subtracting $t_{\FM} - \tcl = \Theta_p(n^{3/16}/L)$ gives the explicit expansion in Theorem~\ref{thm:gap}(ii). At $p = 1/2$, we have $x_0 = 2\sqrt{n}$ and $\log(en/x_0) = \frac{1}{2}L + 1 - \log 2$, so $x_0^{1/2}\sqrt{\log(en/x_0)} = n^{1/4}\sqrt{L + 2(1 - \log 2)}$.
+\end{proof}
+
+\section{Sparse Two-Point Concentration Down to \texorpdfstring{$p\sqrt{n} \to \infty$}{p sqrt(n) -> infty}}\label{sec:sparse}
+
+In this section we prove Theorem~\ref{thm:conc}(i) for every $p = o(1)$ with $d = p\sqrt{n} \to \infty$, including the regime $1 \ll d \le (\frac{1}{2\sqrt{2}} - \varepsilon)L$ where $T - \tcl \to \infty$ by Theorem~\ref{thm:routing}(ii) and the proof cannot pass through $T$. Write $b = \sqrt{n}$, $D = np = bd$, and $\kappa = 1/100$.
+
+A \emph{link} joins an unordered branch pair $\{u,v\} \subseteq B$ to an outside vertex $w \in V \setminus B$ adjacent to both $u$ and $v$; it represents a length-$2$ path. A family of length-$2$ paths with distinct interiors forms a matching of links. The strategy is a structural comparison: given a typical graph $G$ containing a $K_t$-subdivision with $t \sim \sqrt{2n}$, we assign nonnegative edge weights depending only on $G$, with total squared norm $o(n)$, such that any typical graph $H$ missing edges of $G$ of total weight $o(b)$ contains a $K_{t-1}$-subdivision. A sequential product-space coupling then forces two-point concentration.
+
+\subsection{Uniform Graph Properties and First-Order Asymptotics}\label{sec:sparse-prop}
+
+\begin{lemma}[Uniform properties]\label{lem:sparse-props}
+Assume $p = o(1)$ and $d = p\sqrt{n} \to \infty$. The following hold whp in $G(n,p)$:
+\begin{enumerate}[label=\textup{(P\arabic*)},nosep,leftmargin=2.5em]
+\item All degrees are at most $2D$. For every $R \subseteq V$ with $1 \le |R| \le \kappa/p$, $|N(R) \setminus R| \ge D|R|/2$. Consequently, for any $C \subseteq V$ with $n - |C| \le \kappa n / 10$, fewer than $\lfloor \kappa/p \rfloor$ vertices have fewer than $D/5$ neighbors in $C$.
+\item For every fixed $a > 0$ and $\epsilon > 0$, every set of at least $aD$ vertices is adjacent to all but at most $\epsilon n$ vertices of $V$ (so any two sets of size at least $aD$ have a common neighbor in any set of size at least $3\epsilon n$).
+\item For every $B \subseteq V$ with $b \le |B| \le 2b$, all but $o(n)$ vertices outside $B$ have at most $10d$ neighbors in $B$, and $e(G[B]) = o(n)$ uniformly.
+\item Let $\gamma = \gamma(n) \in (0, 1/2)$ satisfy $d\gamma^5 \to \infty$ and $\gamma\sqrt{n}/L \to \infty$. Then simultaneously for every $B \subseteq V$ with $b \le |B| \le 2b$, every family $S$ of at least $\gamma n$ pairs in $B$, and every set $W \subseteq V \setminus B$ of at least $\gamma n$ outside vertices, there are at least $\gamma^2 n d^2 / 4$ links between $S$ and $W$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\emph{(P1)} The degree bound holds by Chernoff since $D = bd \gg L$. For $1 \le |R| \le \kappa/p$, $|N(R) \setminus R| \sim \Bin(n - |R|,\, 1 - q^{|R|})$ has mean at least $(n - |R|)p|R|(1 - p|R|/2) \ge 0.9 D|R|$, so Chernoff failure $e^{-\Omega(D|R|)}$ beats $\binom{n}{|R|} \le n^{|R|}$ since $D \gg L$. If $R$ consists of $\lfloor \kappa/p \rfloor$ vertices each having fewer than $D/5$ neighbors in $C$, then $R$ has at least $(1/2 - 1/5)D|R| - |R| > 0.25\kappa n$ neighbors outside $C$, contradicting $n - |C| \le \kappa n/10$ for large $n$.
+
+\emph{(P2)} Since $D = o(n)$, a failure yields disjoint sets of sizes $\lceil aD \rceil$ and $\lfloor \epsilon n/2 \rfloor$ with no edges between them. The union bound is at most $4^n \exp(-p \cdot aD \cdot \epsilon n / 2) = 4^n \exp(-\Omega_{a,\epsilon}(d^2 n)) = o(1)$.
+
+\emph{(P3)} For a fixed $B$ of size $t \in [b, 2b]$, each outside vertex has degree in $B$ distributed as $\Bin(t, p)$ with mean at most $2d$, so $\Prob(d_B(w) > 10d) \le e^{-\Omega(d)}$. The probability that at least $\delta n$ outside vertices exceed $10d$ (for any fixed $\delta > 0$) is at most $2^n e^{-\Omega(\delta nd)}$, beating $n\binom{n}{2b} = e^{O(bL)}$. Uniformly $e(G[B]) = o(n)$ was already shown in Section~\ref{sec:obstruction}.
+
+\emph{(P4)} It suffices to check minimal families with $|S| = |W| = m_0 = \lceil \gamma n \rceil$, since every larger pair of sets contains a minimal pair. For fixed $B$, $S$, and $w \in W$, the number of links from $w$ to $S$ has mean $p^2 m_0 \ge \gamma d^2$ and variance at most $p^2 m_0 + 4bp^3 m_0$ (as each pair of $S$ shares an endpoint with at most $2t \le 4b$ other pairs). By Chebyshev's inequality, $w$ sends fewer than $\frac{1}{2}p^2 m_0$ links to $S$ with probability at most $4/(p^2 m_0) + 16b/(pm_0) \le 20/(\gamma d)$ for $d \ge 1$. By independence across $w \in W$, the probability that at least $m_0/2$ vertices of $W$ are bad (otherwise the good vertices already supply at least $(m_0/2)(\gamma d^2/2) \ge \gamma^2 n d^2 / 4$ links) is at most $2^{m_0}(20/(\gamma d))^{m_0/2}$. Multiplying by at most $n\binom{n}{2b} = e^{O(bL)}$ choices of $B$, $\binom{2n}{m_0} \le (2e/\gamma)^{m_0}$ choices of $S$, and $\binom{n}{m_0} \le (e/\gamma)^{m_0}$ choices of $W$ bounds the failure probability by
+\[
+  e^{O(bL)}\left(\frac{4e^2\sqrt{20}}{\sqrt{d\gamma^5}}\right)^{\!\lceil \gamma n \rceil} = o(1),
+\]
+because $d\gamma^5 \to \infty$ and $\gamma n \gg bL$.
+\end{proof}
+
+\begin{proposition}[First-order asymptotics]\label{prop:sparse-first}
+If $p = o(1)$ and $d = p\sqrt{n} \to \infty$, then $\tcl(G(n,p))/\sqrt{2n} \to 1$ in probability.
+\end{proposition}
+
+\begin{proof}
+The upper bound $\tcl(G) \le T(G) = (1+o(1))\sqrt{2n}$ whp follows from Lemma~\ref{lem:det2} and Section~\ref{sec:obstruction}. For the lower bound, fix small $\delta > 0$, set $t = \lfloor (1-\delta)\sqrt{2n}\rfloor$, and fix a deterministic branch set $B$ of size $t$. Reserve a main pool $P_0 \subseteq V \setminus B$ of $\lfloor (1 - \delta)n \rfloor$ outside vertices, and expose only the edges between $B$ and $P_0$. Take a maximal matching of links between all $\binom{t}{2}$ pairs of $B$ and $P_0$. By~(P4) applied with arbitrarily small fixed $\gamma$, at most $o(n)$ pairs of $B$ remain unmatched whp.
+
+Partition the remaining $\Omega(\delta n)$ outside vertices into five disjoint pools $P_1, \dots, P_5$ of linear size. Orient each unmatched pair arbitrarily. Using only $B$--$P_1$ edges, assign a distinct neighbor in $P_1$ to each first-endpoint occurrence of an unmatched pair; using only $B$--$P_2$ edges, assign a distinct neighbor in $P_2$ to each second-endpoint occurrence. To check Hall's condition in $P_1$ (and identically in $P_2$), note that by the same Chernoff union as~(P1), whp every subset $R \subseteq B$ of size $r \le \kappa/p$ has at least $c_\delta Dr$ neighbors in $P_1$, which beats the demand of at most $tr$ incident pairs since $D \gg t$; larger subsets of $B$ have $\Omega_\delta(n)$ neighbors in $P_1$ by inclusion, beating the $o(n)$ total demand.
+
+Now expose all edges between $P_3, P_4$, and $P_5$ beforehand. By~(P2) (applied to these edges), whp any two subsets of $P_3$ and $P_4$ of size $\lceil c'_\delta D \rceil$ have common neighbors at all but $o(n)$ vertices of $P_5$. Process the $o(n)$ unmatched pairs sequentially, never reusing vertices. For each pair with assigned terminals $u_1 \in P_1$ and $u_2 \in P_2$, the edges from $u_1$ to the unused portion of $P_3$ and from $u_2$ to the unused portion of $P_4$ are unexposed (since the seven edge classes $B$--$P_0$, $B$--$P_1$, $B$--$P_2$, $P_1$--$P_3$, $P_2$--$P_4$, $P_3$--$P_5$, $P_4$--$P_5$ are pairwise disjoint and each terminal is used once). For small $c'_\delta > 0$, each terminal has at least $\lceil c'_\delta D \rceil$ unused neighbors in its target pool except with probability $e^{-\Omega_\delta(D)}$. Pick an unused common intermediary in $P_5$ between those two neighbor sets to form a length-$6$ path. A union bound over the $o(n)$ pairs completes the $K_t$-subdivision whp.
+\end{proof}
+
+\subsection{Pruning to an Expanding Core}\label{sec:sparse-prune}
+
+Let $t = t(n)$ be a deterministic sequence with $t \sim \sqrt{2n}$. Choose a slow deterministic sequence $\gamma = \gamma(n) \to 0$ with $\gamma \le 1/7000$, $d\gamma^5 \to \infty$, and $\gamma\sqrt{n}/L \to \infty$, decaying slowly enough that on the high-probability event of Lemma~\ref{lem:sparse-props}:
+\begin{itemize}[nosep,leftmargin=2em]
+\item (P4) holds for $\gamma$;
+\item in~(P3), for every $B$ of size $t$, at most $\gamma n$ outside vertices have more than $10d$ neighbors in $B$, and $e(G[B]) \le \gamma n/4$;
+\item whenever $G$ contains a $K_t$-subdivision, at least $(1 - \gamma)n$ of its paths have length $2$.
+\end{itemize}
+To verify the third bullet, note that $\binom{t}{2} = n - o(n)$ and there are at most $n - t$ interior vertices available. Direct edges number at most $e(G[B]) = o(n)$, and every path of length at least $3$ uses at least one extra interior vertex beyond the one needed for length $2$, so the total number of excess interior vertices is at most $(n - t) - (\binom{t}{2} - e(G[B])) = o(n)$. Hence $n - o(n)$ paths have length $2$, and all other paths together contain $o(n)$ edges. Choosing $\gamma$ slowly enough to dominate this deterministic $o(1)$ rate ensures at least $(1 - \gamma)n$ length-$2$ paths whenever a witness exists.
+
+Suppose $G$ satisfies Lemma~\ref{lem:sparse-props} and contains a $K_t$-subdivision on a branch set $B$. Index each length-$2$ path by the same label $i$ for its branch pair (left copy) and its assigned interior vertex (right copy), forming a bipartite link graph on paired left and right copies of an index set of size at least $(1 - \gamma)n$, with all links present in $G$ between left pairs and right vertices. First discard all indices whose right vertex has degree greater than $10d$ into $B$ (at most $\gamma n$ indices). Then repeatedly apply either of the following deletions, always deleting both the left and right copies of every removed index:
+\begin{itemize}[nosep,leftmargin=2em]
+\item \emph{Rule 1.} If some branch vertex $x \in B$ has fewer than $D/5$ neighbors among the current right vertices, remove all indices whose left pair is incident to $x$ (whenever at least one such index remains).
+\item \emph{Rule 2.} In either direction (left-to-right or right-to-left), if a nonempty set $A$ of at most $\gamma n$ current indices on one side has fewer than $\gamma^2 d^2 |A|/100$ links to the current opposite side outside some exceptional set of at most $20|A|$ opposite indices, remove $A$.
+\end{itemize}
+
+\begin{lemma}[Pruning terminates with $n - o(n)$ core indices]\label{lem:prune}
+Fewer than $4\gamma n$ indices are removed by Rules~1 and~2 combined.
+\end{lemma}
+
+\begin{proof}
+Suppose for contradiction that the total number of indices removed by Rules~1 and~2 reaches $4\gamma n$, and stop at the first step crossing $4\gamma n$. One application of Rule~1 removes at most $t - 1 = o(\gamma n)$ indices, and one application of Rule~2 removes at most $\gamma n$ indices, so at most $5\gamma n + O(1)$ indices have been removed by this stopping time. Together with the initial deficit and the degree-$10d$ discard, the remaining right set $C_{\mathrm{stop}}$ satisfies $n - |C_{\mathrm{stop}}| \le 7\gamma n + O(1) \le \kappa n / 10$ (since $\gamma \le 1/7000$ and $\kappa = 1/100$).
+
+Every branch vertex that triggered a nonempty Rule~1 deletion has fewer than $D/5$ neighbors in $C_{\mathrm{stop}}$ (as the right set only shrinks), so by~(P1) fewer than $\kappa/p$ branches triggered Rule~1. Thus Rule~1 removed at most $t\kappa/p = O(n/d) = o(\gamma n)$ indices. Consequently, one of the two directions of Rule~2 accounts for at least $\gamma n$ removed indices. Taking the union $U$ of the sets $A$ deleted in that direction, we have $\gamma n \le |U| \le 5\gamma n + O(1)$, and the total number of links between $U$ and the final opposite set outside the union of their exceptional sets is strictly less than $(\gamma^2 d^2/100)|U| < \gamma^2 n d^2/10$. However, the opposite remainder has size at least
+\[
+  n - 7\gamma n - 20(5\gamma n + O(1)) = n - 107\gamma n - O(1) \ge \gamma n
+\]
+(since $\gamma \le 1/7000 < 1/108$). This contradicts~(P4).
+\end{proof}
+
+Denote the surviving right vertices by $C$, and call the surviving paired indices the \emph{core}. Every endpoint of a core pair has at least $D/5$ neighbors in $C$, the core links satisfy Rule~2's lower bound in both directions, and all original routes outside the core (including discarded length-$2$ paths), called the \emph{remaining paths}, have $o(n)$ edges altogether.
+
+\subsection{Branch Ranks and Edge Weights}\label{sec:sparse-weights}
+
+For any $R \subseteq B$, let $P(R)$ be the set of outside vertices immediately adjacent to a member of $R$ along a remaining path in the original subdivision; then $|P(R)| \le t|R|$. Assign rank $0$ to all branches $x \in B$ having at least $D/5$ neighbors in $C$ in $G$, and let $R_1 \subseteq B$ be the set of all other branches. Recursively define, for $j \ge 1$,
+\[
+  R_{j+1} = \bigl\{x \in R_j : |N_G(x) \setminus P(R_j)| < D/5\bigr\},
+\]
+and assign rank $r(x) = j$ to $x \in R_j \setminus R_{j+1}$.
+
+Since $n - |C| = o(n) \le \kappa n/10$, property~(P1) gives $|R_1| < \kappa/p$. For $j \ge 1$, every $x \in R_{j+1}$ has fewer than $D/5$ neighbors outside $P(R_j)$, while~(P1) gives $|N_G(R_{j+1}) \setminus R_{j+1}| \ge D|R_{j+1}|/2$. Hence
+\begin{equation}\label{eq:rank-decay}
+  |R_1| \le \frac{\kappa}{p},
+  \qquad
+  \left(\frac{1}{2} - \frac{1}{5}\right)D|R_{j+1}| \le |P(R_j)| + |R_{j+1}|,
+  \quad\text{so}\quad
+  |R_{j+1}| \le \frac{4t}{D}|R_j| = O\!\left(\frac{|R_j|}{d}\right)
+\end{equation}
+for large $n$. Thus every branch vertex has finite rank $r(x)$, all core pairs have rank-$0$ endpoints, and $\sum_{x \in B,\, r(x) > 0} 9^{r(x)} = O(1/p)$ once $d$ is large.
+
+Define nonnegative edge weights $w_G(e)$ on $\binom{V}{2}$, depending solely on $G$ and its chosen witness:
+\begin{itemize}[nosep,leftmargin=2em]
+\item Give every edge of $G$ crossing between $B$ and $V \setminus B$ weight $1/(d\gamma^2)$.
+\item Give each edge $e$ of every remaining path weight $1 + \sum 3^{r(x)}$, summed over the endpoints $x$ of $e$ that lie in $B$. A branch vertex is an endpoint of at most $t - 1$ such edges.
+\item Sum the two weights where an edge belongs to both classes, and set $w_G(e) = 0$ on all other pairs.
+\end{itemize}
+Using $(a + b + c)^2 \le 3(a^2 + b^2 + c^2)$, the degree bound~(P1) ($2tD$ crossing edges), the $o(n)$ edge count of remaining paths (covering the constant $1$ and rank-$0$ terms), and~\eqref{eq:rank-decay} (covering positive ranks, with at most $t - 1$ incident remaining-path edges per branch), the squared $\ell^2$-norm of the weights satisfies
+\[
+  \sum_{e} w_G(e)^2 = O\!\left(\frac{bD}{d^2\gamma^4}\right) + o(n) + O\!\left(\frac{t}{p}\right)
+  = O\!\left(\frac{n}{d\gamma^4}\right) + o(n) + O\!\left(\frac{n}{d}\right) = o(n),
+\]
+because $d\gamma^5 \to \infty$ implies $d\gamma^4 \to \infty$.
+
+Now let $H$ be any graph satisfying Lemma~\ref{lem:sparse-props} (with the same $\gamma$) such that the edges of $G$ absent from $H$ have total $w_G$-weight $o(b)$. Then at most $o(bd\gamma^2)$ crossing edges of $G$ are missing from $H$, and the sum of the path-edge weights on lost edges of remaining paths is $o(b)$. Extra edges present in $H$ do no harm.
+
+\subsection{Restoring Expansion and Batch Hall Preservation}\label{sec:sparse-peel}
+
+Retain those core links of $G$ whose two defining $B$--$C$ edges are still present in $H$. Since every vertex of $C$ has degree at most $10d$ into $B$ in $G$, each lost crossing edge destroys at most $10d$ core links, so at most $o(bd^2\gamma^2)$ core links are lost.
+
+Now repeatedly peel paired indices from the core: if some nonempty set $A$ of at most $\gamma n$ current indices on either side has fewer than $5|A|$ neighbors on the opposite side in the surviving link graph, delete $A$ together with its opposite copies.
+
+\begin{lemma}[Peeling removes $o(b)$ indices]\label{lem:peel}
+The peeling process removes $o(b)$ paired indices in total.
+\end{lemma}
+
+\begin{proof}
+Consider any prefix of peeling deletions of total size $m$, and let $U$ be the union of the sets deleted in the direction that accounts for total size $a \ge m/2$. If $a \le \gamma n$, then in the original core link graph of $G$, every surviving link from $U$ hits either its remaining neighbors (fewer than $5a$ vertices) or earlier deleted targets (at most $m \le 2a$ vertices), hence at most $7a \le 20a$ opposite indices in total. By the Rule~2 guarantee of the core in $G$, at least $\gamma^2 d^2 a / 100$ links incident to $U$ must have been lost.
+
+To rule out crossing $\gamma n$, suppose for contradiction that the peeling reaches total size $b$, and stop at the first step crossing $b$. If the final deleted block $A$ has $|A| \ge b$, then in the original core, its surviving links hit fewer than $5|A| + b \le 6|A| \le 20|A|$ opposite indices; since $|A| \le \gamma n$, Rule~2 forces at least $\gamma^2 d^2 |A| / 100 \ge \gamma^2 d^2 b / 100$ lost links, contradicting the $o(bd^2\gamma^2)$ loss budget. If instead $|A| < b$, then the prefix has total size $m < 2b \le \gamma n$, so the union $U$ has $a \ge b/2$ and forces at least $\gamma^2 d^2 b / 200$ lost links, again a contradiction. Hence the entire peeling never reaches $b$, so the union bound applies to the full process and forces $\gamma^2 d^2 m / 200 = o(bd^2\gamma^2)$, i.e.\ $m = o(b)$.
+\end{proof}
+
+Denote the surviving paired core after peeling by $(L', C')$, where $L'$ is the \emph{full surviving left side} (before any branch deletion) and $C'$ is the surviving right side, with $|L'| = |C'| = n - o(n)$. In the surviving link graph between $L'$ and $C'$, every set of at most $\gamma n$ indices on either side has at least $5$ times its size in neighbors on the opposite side. Moreover, by~(P4) in $G$ and the $o(bd^2\gamma^2)$ loss budget, there is at least one surviving link between any two sets of at least $\gamma n$ indices in $L'$ and $C'$.
+
+By averaging, since $2|L'|/t \sim \sqrt{2n}$, some branch vertex $x_0 \in B$ is incident to at least $b/2$ pairs in $L'$. Delete $x_0$ and drop all demands involving $x_0$ (both in $L'$ and among the remaining paths), leaving the reduced left demand set $L'' \subseteq L'$ with $|C'| - |L''| \ge b/2$, while keeping the entire right set $C'$ available. All peeled core pairs from Lemma~\ref{lem:peel} that do not involve $x_0$ (there are $o(b)$ of them) are added as gaps between their two rank-$0$ branch endpoints; their former rights outside $C'$ are now free. All original branch vertices in $B$ (including $x_0$) are forbidden as interior vertices.
+
+\begin{lemma}[Adaptive batch Hall preservation]\label{lem:batch}
+Suppose a set $U \subseteq C'$ of size $|U| = o(b)$ has already been consumed, and Hall's condition holds for all $A \subseteq L''$ of size $|A| \le \gamma n$ into $C' \setminus U$. Let $A_*$ be the union of all nonempty sets $A \subseteq L''$ with $|A| \le \gamma n$ and $|N(A) \setminus U| \le |A| + 2$. Then $|A_*| \le |U|/2$, $|N(A_*) \setminus U| \le 3|U|/2$, and consuming any batch of at most $3$ vertices from $C' \setminus (U \cup N(A_*))$ preserves Hall's condition for all subsets of $L''$ (of arbitrary size).
+\end{lemma}
+
+\begin{proof}
+For $A \subseteq L''$, put $f(A) = |N(A) \setminus U| - |A|$, which is submodular and nonnegative on sets of size at most $\gamma n$. Any tight set ($f(A) \le 2$, $|A| \le \gamma n$) satisfies $5|A| \le |N(A)| \le |A| + 2 + |U|$, so $|A| \le (|U| + 2)/4$. Build $A_*$ by adding tight sets one at a time, each strictly increasing the union. By submodularity and $f \ge 0$ on intersections (which have size at most $\gamma n$), each addition increases $f$ by at most $2$. Thus after $k$ additions, the partial union $A$ satisfies $f(A) \le 2k \le 2|A|$. As long as $|A| \le \gamma n$, expansion gives $f(A) \ge 4|A| - |U|$, whence $4|A| - |U| \le 2|A|$, i.e.\ $|A| \le |U|/2$. The next addition reaches at most $|U|/2 + (|U| + 2)/4 \ll \gamma n$, so the cutoff $\gamma n$ is never crossed. At termination, $|A_*| \le |U|/2$ and $|N(A_*) \setminus U| = f(A_*) + |A_*| \le 3|U|/2$.
+
+Forbidding $N(A_*) \setminus U$ for the next batch of at most $3$ consumed vertices leaves every tight set untouched and reduces $|N(A) \setminus U|$ by at most $3$ for every set with $f(A) \ge 3$, preserving small-set Hall for the updated consumed set $U'$.
+
+Finally, let $A \subseteq L''$ have $|A| > \gamma n$, and let $h_0 = |L' \setminus A|$ be the size of the complement of $A$ in the \emph{full surviving left side} $L'$ before dropping the star at $x_0$. Since $L' \setminus L''$ has size at least $b/2$, we have $h_0 \ge b/2$. If $|N(A) \setminus U'| < |A|$, then the set $W = (C' \setminus U') \setminus N(A)$ of available rights missing $A$ has size
+\[
+  |W| \ge |C'| - |U'| - |A| + 1 = h_0 - |U'| + 1 > \frac{h_0}{2}
+\]
+for large $n$ (since $|U'| = o(b)$). If $|W| \ge \gamma n$, the large-set link property between $A$ and $W$ is contradicted. If $|W| < \gamma n$, then reverse expansion applied from $W \subseteq C'$ into the full surviving left side $L'$ gives $|N_{L'}(W)| \ge 5|W| > \frac{5}{2}h_0$, contradicting $N_{L'}(W) \subseteq L' \setminus A$ (which has size $h_0$). Thus full Hall holds for $L''$ into $C' \setminus U'$.
+\end{proof}
+
+\subsection{Repairing the Remaining Paths}\label{sec:sparse-repair}
+
+Assign temporary ranks in $H$ to outside vertices $y \in V \setminus B$: give $y$ rank $0$ if $|N_H(y) \cap C'| \ge D/5$, and otherwise give $y$ the least integer $j \ge 1$ such that $|N_H(y) \setminus P(R_j)| \ge D/5$ (this exists by~(P1) once $R_j = \emptyset$). Note that these outside ranks depend on $H$ and never enter the weights $w_G$ of Section~\ref{sec:sparse-weights}. Let $Q_j$ be the set of outside vertices of rank at least $j$. Applying~(P1) in $H$ to $C'$ (which satisfies $n - |C'| = o(n) \le \kappa n/10$) gives $|Q_1| \le \kappa/p$, and for every $j \ge 1$ the same calculation as~\eqref{eq:rank-decay} applied to $Q_{j+1}$ against $P(R_j)$ gives
+\begin{equation}\label{eq:Q-decay}
+  |Q_1| \le \frac{\kappa}{p},
+  \qquad
+  \frac{3}{10}D|Q_{j+1}| \le t|R_j| + |Q_{j+1}| \quad (j \ge 1),
+  \qquad
+  \sum_{y \in Q_1} 3^{r(y)} = O\!\left(\frac{1}{p}\right) = o(b).
+\end{equation}
+Branch vertices keep their ranks $r(x)$ from $G$. Because at most $o(bd\gamma^2) = o(D)$ crossing edges of $G$ are missing from $H$, $|C \setminus C'| = o(b) = o(D)$, and $t = o(D)$, every rank-$0$ branch still has at least $D/6$ neighbors in $C'$ in $H$, and every branch of rank $i \ge 1$ still has at least $D/6$ neighbors in $H$ outside $B \cup P(R_i)$.
+
+On the remaining paths still required after deleting $x_0$, mark a \emph{gap} at every edge absent from $H$, and include also the $o(b)$ peeled-pair gaps from Section~\ref{sec:sparse-peel}. Assign a gap with endpoints $x, y$ potential cost $3^{\max(r(x), r(y))}$. Since $3^{\max(r(x), r(y))} \le 3^{r(x)} + 3^{r(y)}$ and each outside vertex is an endpoint of at most two original edge gaps, the total initial potential is $o(b)$ by the $o(b)$ lost path-edge weights (covering all branch endpoints and rank-$0$ pairs), the $o(b)$ peeled pairs, and~\eqref{eq:Q-decay} (covering all positive-rank outside endpoints). Adjacent gaps remain separate, keeping their shared endpoint.
+
+We maintain each remaining path as an ordered list of vertices with marked missing segments (gaps). Throughout the repair, we enforce the following exclusion list:
+\begin{itemize}[nosep,leftmargin=2em]
+\item all original branch vertices $B$ (never used as new interiors);
+\item all previously consumed vertices of $C'$, plus the forbidden available set $N(A_*) \setminus U$ of Lemma~\ref{lem:batch};
+\item all previously used new interior vertices, all original interior vertices already cut out of remaining paths, and all outside endpoints of initial or subsequently created gaps (even after filling);
+\item all immediate outside neighbors along the original remaining paths of cut vertices, of outside gap endpoints, and of positive-rank outside vertices $Q_1$.
+\end{itemize}
+This exclusion list immediately implies the \emph{intact-interior invariant}: every uncut, unexcluded original interior vertex $w$ on a remaining path still has both of its original path neighbors, with both incident edges present in $H$.
+
+\begin{lemma}[Potential-decreasing repair step]\label{lem:repair-step}
+As long as the total number of steps executed so far is $o(b)$, any active gap $\{x, y\}$ of maximum endpoint rank $j = \max(r(x), r(y))$ can be bridged in $H$ by a path of length $4$ using at most $3$ vertices of $C'$ (obeying Lemma~\ref{lem:batch}), creating no new gaps if $j = 0$, and at most $2$ new gaps each of cost at most $3^{j-1}$ if $j \ge 1$.
+\end{lemma}
+
+\begin{proof}
+At each endpoint $z \in \{x, y\}$, form a candidate list of unexcluded neighbors of $z$ in $H$:
+\begin{itemize}[nosep,leftmargin=2em]
+\item if $r(z) = 0$, take unexcluded neighbors of $z$ in $C'$;
+\item if $r(z) = i \ge 1$, take unexcluded neighbors of $z$ outside $B \cup P(R_i)$.
+\end{itemize}
+While the number of steps so far is $o(b)$, the consumed set $U$ and forbidden set $N(A_*) \setminus U$ have size $o(b)$, and all other exclusions together have size $o(b) + O(|Q_1|) = o(b) = o(D)$. Each endpoint therefore has at least $D/6 - o(D) \ge D/7$ candidates. Pick $\lfloor D/100 \rfloor$ candidates for $x$, and thin the list for $y$ by removing those $\lfloor D/100 \rfloor$ vertices together with all outside vertices at distance at most $2$ from them along the original remaining paths (at most $5$ per vertex). This leaves at least $D/7 - 5D/100 > D/100$ candidates for $y$; keep $\lfloor D/100 \rfloor$ of them.
+
+By~(P2) in $H$ with $a = 1/200$, the two thinned lists each have neighbors in $H$ at all but $o(n)$ vertices of $V$, so they have a common neighbor $v_{\mathrm{mid}} \in C'$ outside all exclusions and outside both lists. Pick neighbors $w_x$ and $w_y$ of $v_{\mathrm{mid}}$ from the two lists to form the length-$4$ path $x - w_x - v_{\mathrm{mid}} - w_y - y$, consuming at most $3$ vertices of $C'$ (namely $v_{\mathrm{mid}}$, and whichever of $w_x, w_y$ lie in $C'$), all outside $N(A_*) \setminus U$.
+
+If a chosen vertex $w \in \{w_x, w_y\}$ is a free vertex or belongs to $C'$ (note $C'$ lies on no remaining path), no new gap is created. If $w$ is an uncut original interior vertex of a remaining path, we borrow $w$ by cutting it out and marking a new gap between its two neighbors on that path (the distance-$2$ thinning ensures $w_x$ and $w_y$ are neither adjacent nor at distance $2$ on the same path, so cutting both does not interfere). By the intact-interior invariant, $w$ still has its original path neighbors, and $P(R_i)$ is defined from the original path order; hence choosing $w \notin P(R_i)$ forces any branch neighbor of $w$ on that path to lie outside $R_i$ (rank at most $i - 1 \le j - 1$), while any outside neighbor of $w$ has rank $0$ because neighbors of $Q_1$ are excluded. Thus each of the at most $2$ new gaps has endpoints of rank at most $j - 1$ and cost at most $3^{j-1}$. If $j = 0$, both $w_x$ and $w_y$ lie in $C'$, so no vertex is borrowed and no new gap appears.
+\end{proof}
+
+Each step reduces the integer potential by at least $3^j - 2 \cdot 3^{j-1} = 3^{j-1} \ge 1$ (and by $1$ when $j = 0$). Since the initial potential is $o(b)$, induction shows that the process terminates in $o(b)$ steps, keeping all exclusions $o(b)$ throughout. New segments are never cut, so all repaired paths have pairwise distinct interiors (even when a vertex is borrowed from the path currently being repaired), avoiding all vertices of $B$ and all unconsumed vertices of $C'$. At termination, Lemma~\ref{lem:batch} yields a matching of $L''$ into $C' \setminus U$, completing a $K_{t-1}$-subdivision in $H$ on branch set $B \setminus \{x_0\}$.
+
+\subsection{Product-Space Transport and Two-Point Conclusion}\label{sec:sparse-transport}
+
+\begin{lemma}[Sequential product-space coupling]\label{lem:transport}
+Let $\mu = \bigotimes_{i=1}^M p_i$ be a product of finite full-support probability measures, and let $\nu = \mu(\cdot \mid E)$ with $\mu(E) > 0$. There exists a coupling $(G, H)$ with $G \sim \mu$ and $H \sim \nu$ such that
+\[
+  \E\sum_{i=1}^M \Prob(G_i \ne H_i \mid G)^2 \le 2\log\!\left(\frac{1}{\mu(E)}\right).
+\]
+\end{lemma}
+
+\begin{proof}
+Construct $(G_i, H_i)$ sequentially for $i = 1, \dots, M$. Conditional on $(G_{<i}, H_{<i})$, let $q_i(\cdot) = \nu_i(\cdot \mid H_{<i})$ and couple $G_i \sim p_i$ to $H_i \sim q_i$ maximally: retain mass $\min(p_i(x), q_i(x))$ on the diagonal $(x, x)$ and couple the residual probability measures arbitrarily. Then $G_i$ has marginal $p_i$ independent of $(G_{<i}, H_{<i})$, so $G \sim \mu$ and $H \sim \nu$. Moreover, $G_{>i}$ is independent of $(G_{\le i}, H_{\le i})$, so $\Prob(G_i \ne H_i \mid G) = \Prob(G_i \ne H_i \mid G_{\le i})$. Given $(G_{<i}, H_{<i})$ and $G_i = x$, the mismatch probability is exactly $a_i(x) = (1 - q_i(x)/p_i(x))_+$. By conditional Jensen's inequality over $H_{<i}$,
+\[
+  \E\sum_{i=1}^M \Prob(G_i \ne H_i \mid G)^2
+  \le \sum_{i=1}^M \E\sum_x p_i(x)\,a_i(x)^2
+  \le 2\sum_{i=1}^M \E\,D(q_i \Vert p_i)
+  = 2\log\!\left(\frac{1}{\mu(E)}\right),
+\]
+where the scalar inequality $(1 - z)_+^2 \le 2(z\log z - z + 1)$ for $z \ge 0$ follows by differentiation (both sides vanish to first order at $z = 1$, with second derivatives $2 \le 2/z$ on $(0,1]$), and the final identity is the chain rule for relative entropy.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:conc}(i) for $p = o(1)$, $p\sqrt{n} \to \infty$]
+Write $X = \tcl(G(n,p))$ and put
+\[
+  \epsilon_n = \max_{2 \le t \le n} \min\bigl\{\Prob(X \ge t),\ \Prob(X \le t - 2)\bigr\}.
+\]
+Suppose for contradiction that $\epsilon_n$ does not tend to $0$. Passing to a subsequence along which $\Prob(X \ge t)$ and $\Prob(X \le t - 2)$ are both bounded below by a fixed $c_0 > 0$, Proposition~\ref{prop:sparse-first} forces $t \sim \sqrt{2n}$. Let $\mathcal{T}$ be the high-probability event of Lemma~\ref{lem:sparse-props} (with $\gamma$ chosen for this sequence $t$), and set $E_{\mathrm{high}} = \{X \ge t\} \cap \mathcal{T}$ and $E = \{X \le t - 2\} \cap \mathcal{T}$, both having probability at least $c_0/2$ for large $n$.
+
+Apply Lemma~\ref{lem:transport} to $\mu = G(n,p)$ and $\nu = \mu(\cdot \mid E)$. By Markov's inequality, some graph $G \in E_{\mathrm{high}}$ satisfies $\sum_e \Prob(G_e \ne H_e \mid G)^2 \le 4\log(2/c_0)/c_0 = O(1)$. Since $X(G) \ge t$, restricting any $K_{X(G)}$-subdivision gives a $K_t$-subdivision in $G$. Let $w_G$ be the weights of Section~\ref{sec:sparse-weights}, which depend only on $G$ and satisfy $\sum_e w_G(e)^2 = o(n)$. By Cauchy--Schwarz, the conditional expected weight of edges of $G$ missing from $H$ is
+\[
+  \sum_e w_G(e)\,\Prob(G_e = 1,\, H_e = 0 \mid G)
+  \le \left(\sum_e w_G(e)^2\right)^{\!1/2} \left(\sum_e \Prob(G_e \ne H_e \mid G)^2\right)^{\!1/2}
+  = o(\sqrt{n}) = o(b).
+\]
+Hence some $H \in E$ misses total $w_G$-weight $o(b)$. Because $H \in \mathcal{T}$, Sections~\ref{sec:sparse-peel}--\ref{sec:sparse-repair} construct a $K_{t-1}$-subdivision in $H$, contradicting $X(H) \le t - 2$.
+
+Therefore $\epsilon_n \to 0$. Let $\tau$ be the largest integer with $\Prob(X \le \tau - 1) \le \epsilon_n$ (well defined since $\Prob(X \le 0) = 0 \le \epsilon_n$ and $\Prob(X \le n) = 1 > \epsilon_n$ for large $n$). Proposition~\ref{prop:sparse-first} places $\tau \sim \sqrt{2n}$, so $\tau + 2 \le n$ for large $n$. By maximality of $\tau$, $\Prob(X \le \tau) > \epsilon_n$; evaluating the definition of $\epsilon_n$ at $t = \tau + 2$ therefore forces $\Prob(X \ge \tau + 2) \le \epsilon_n$. Thus $\Prob(X \notin \{\tau, \tau + 1\}) \le 2\epsilon_n \to 0$.
+\end{proof}
+
+\section{Formal Verification Core and Numerical Checks}\label{sec:num}
+
+\subsection{Lean~4.37.0 Companion Library (\texorpdfstring{\texttt{TCLGnp}}{TCLGnp})}
+
+The companion directory \texttt{lean/} contains a standalone Lean~4.37.0 library (\texttt{TCLGnp}) built with Lean~4.37.0 \texttt{module} headers and verified across four independent gates: (1) toolchain and source hygiene (zero \texttt{sorry}, \texttt{admit}, \texttt{native\_decide}, or custom \texttt{axiom}), (2) strict compilation via \texttt{lake build --wfail} with zero warnings, (3) independent kernel replay of every module via \texttt{leanchecker -v}, and (4) an exhaustive axiom audit (\texttt{Audit.lean} plus full reachable constant sweep) confirming that all $35$ audited public theorems depend strictly on the standard Lean axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\begin{tabular}{@{}p{2.9cm}>{\raggedright\arraybackslash}p{9.1cm}>{\raggedright\arraybackslash}p{3.1cm}@{}}
+\toprule
+Module & Audited Theorems & Paper Section \\
+\midrule
+\texttt{DeterministicCore} & \texttt{tcl\_le\_T}, \texttt{subdivision\_forces\_F\_nonneg} & \S\ref{sec:det} (Lemma~\ref{lem:det1}) \\
+\texttt{DeterministicCore} & \texttt{F\_step\_bounds}, \texttt{F\_strictAnti}, \texttt{deficitF\_nonneg\_iff\_le\_thresholdT} & \S\ref{sec:det} (Lemma~\ref{lem:det2}) \\
+\texttt{DeterministicCore} & \texttt{firstMaximizer\_delete\_disjoint} & \S\ref{sec:det} (Lemma~\ref{lem:det3}) \\
+\texttt{DeterministicCore} & \texttt{exists\_greedy\_matching}, \texttt{hall\_matching\_rounding} & \S\ref{sec:hall} (Remark~\ref{rem:greedy-matching}) \\
+\texttt{DeterministicCore} & \texttt{maximizer\_swap\_ineq} & \S\ref{sec:gap-lower} (Prop.~\ref{prop:gap-lower}) \\
+\texttt{ProbabilityCore} & \texttt{cubeWeight\_sum\_one}, \texttt{cubeExpect\_indicator\_mul\_flipDiff}, \texttt{talagrandDeriv\_L2\_sq}, \texttt{talagrandDeriv\_L1}, \texttt{influence\_sum\_le\_expect}, \texttt{symmetric\_influence\_bound}, \texttt{talagrand\_norm\_ratio}, \texttt{maxInducedEdges\_config\_mono\_and\_lip}, \texttt{pivotal\_edge\_mem\_every\_maximizer} & \S\ref{sec:super} (Theorem~\ref{thm:conc}(ii)) \\
+\texttt{ProbabilityCore} & \texttt{second\_moment\_poly\_identity}, \texttt{second\_moment\_poly\_nonpos}, \texttt{overlap\_uncancelled\_coeff} & \S\ref{sec:loc} (Lemma~\ref{lem:loc}, Prop.~\ref{prop:sm}) \\
+\texttt{ProbabilityCore} & \texttt{likelihood\_ratio\_one\_edge}, \texttt{likelihood\_ratio\_prod\_bound} & \S\ref{sec:sharp} (Theorem~\ref{thm:sharp}(ii)) \\
+\texttt{ProbabilityCore} & \texttt{theoremD\_inner\_exponent}, \texttt{theoremD\_outer\_inner\_balance}, \texttt{theoremD\_gap\_exponent}, \texttt{theoremD\_balance\_optimal} & \S\ref{sec:gap-scales} (Theorem~\ref{thm:gap}) \\
+\bottomrule
+\end{tabular}
+\caption{Principal kernel-proved theorems in the Lean~4.37.0 companion library \texttt{TCLGnp} (35 audited declarations total, including helper graph identities in \texttt{DeterministicCore}). Scope boundary: Lean proves the exact finite-graph core, the finite $p$-biased cube influence accounting, and the exact algebraic/analytic identities; the asymptotic probabilistic Theorems~\ref{thm:routing}--\ref{thm:gap} are proved on paper.}
+\label{tab:lean}
+\end{table}
+
+\subsection{Deterministic Finite Checks and Empirical Diagnostics}
+
+Four zero-dependency Python verification suites in \texttt{verify/} (run via \texttt{./verify\_all.sh --python-only}) and archival C++17 census and simulation programs check the finite-graph lemmas, analytic identities, and finite-$n$ diagnostics:
+
+\begin{itemize}[nosep,leftmargin=2em]
+\item \textbf{Exhaustive small-graph census ($2 \le n \le 6$).} Across all $33{,}866$ labelled simple graphs on $2$ to $6$ vertices, direct enumeration verifies $168{,}146$ adjacent-size step inequalities (Lemma~\ref{lem:det2}) and $2{,}097{,}150$ winner-preserving vertex-deletion instances (Lemma~\ref{lem:det3}) with $0$ violations, and confirms the $p$-biased cube influence and Talagrand derivative norm identities across seven biases ($105$ cases) to residual $1.89 \times 10^{-16}$.
+\item \textbf{Exact swap, switching, hit-bound, and repair checks (\texttt{verify/verify\_tcl\_up.py}).} Across all $32{,}768$ labelled six-vertex graphs, the suite verifies $98{,}304$ exact swap identities, $32{,}768$ equal-count checks of the pointwise inequality~\eqref{eq:pointwise-6} with measured budgets, and $4{,}480$ constrained switches preserving the first constrained winner (Lemma~\ref{lem:switch}). Across all $32{,}767$ nonempty labelled six-vertex pair graphs $S$ at four biases ($131{,}068$ cases), exact independence polynomials verify~\eqref{eq:hit} with minimum $-\log(\Prob(\text{miss}))/z = 0.696160 \ge 1/8$. The script also evaluates~\eqref{eq:gap-tails}--\eqref{eq:gap-inc} by normalized binomial recurrences up to $t = 65{,}536$, verifies exact integer crossings $m_1(t^2, t) = 1563, 5773, 21491$ for $t = 64, 128, 256$, checks the transport scalar inequality on $10{,}001$ grid points, and checks the batch Hall invariant (Lemma~\ref{lem:batch}) on $92$ admissible batches in a small link graph.
+\item \textbf{First-moment crossings and raw second-moment ratio ($p = 1/2$).} Exact log-space evaluation for $n = 10^3, \dots, 10^8$ yields $t_{\FM} = 79, 233, 698, 2125, 6560, 20443$; comparing against the explicit formula $2\sqrt{n} + n^{1/4}\sqrt{\log n + 2(1 - \log 2)}$ gives residuals between $1.7$ and $6.7$ ($0.18$--$0.36$ times $\log n$), consistent with the $O(\log n)$ remainder in Section~\ref{sec:gap-transfer}. Exact log-space evaluation of $\frac{1}{t}\log(\E[X^2]/(\E X)^2)$ at $t = 2\sqrt{n}$, level $m_1 - 1$, turns over between $n = 25{,}600$ ($0.7052$) and $n = 102{,}400$ ($0.7008$), reflecting Proposition~\ref{prop:sm}.
+\item \textbf{Sparse routing diagnostics at $p = n^{-1/3}$ and heuristic tabu search at $p = 1/2$.} For $p = n^{-1/3}$ on a fixed branch set with near-capacity missing count, Table~\ref{tab:sparse} illustrates why the single-matching test of Remark~\ref{rem:greedy-matching} fails ($> 0.92$ miss probability even at $n = 16{,}384$, rising to $0.9982$ at $n = 10^{12}$), while at $n = 10^{12}$ the log upper bound on the expected number of unusable outside vertices is $-27.631$. Table~\ref{tab:sim} summarizes deterministic-seed tabu-search lower bounds on $T(G(n,1/2))$ and exact Hopcroft--Karp matching checks for $n = 100$ to $3200$.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+$n$ & Demands & Unmatched & Zero-option & Right deficit & Mean hits/$w$ & One-matching miss \\
+\midrule
+256    & 852    & 64  & 3 & 50  & 5.116  & 0.92742 \\
+1,024  & 3,896  & 220 & 1 & 202 & 9.633  & 0.94238 \\
+4,096  & 15,696 & 99  & 0 & 78  & 15.277 & 0.95412 \\
+16,384 & 64,692 & 291 & 0 & 283 & 25.003 & 0.96495 \\
+\bottomrule
+\end{tabular}
+\caption{Fixed-branch routing diagnostics at $p = n^{-1/3}$ (totals over four seeded samples per row, near capacity, certified by equal-size vertex covers). At $n = 16{,}384$, $d/L < 1$ still leaves many isolated right vertices, while a single $\lceil n/(4t)\rceil$-matching is missed with probability above $0.96$.}
+\label{tab:sparse}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\begin{tabular}{@{}rrrrlrrc@{}}
+\toprule
+$n$ & Graphs & $t_{\mathrm{ref}}$ & $\mathrm{sd}(M)/t_{\mathrm{ref}}$ & $T$ found (lower bound) & $t_{\FM}$ & Explicit & Saturating \\
+\midrule
+100  & 240 & 24  & 0.131 & 24 (133), 25 (107)          & 26  & 27.2  & 237/240 \\
+200  & 240 & 33  & 0.094 & 34 (1), 35 (210), 36 (29)   & 37  & 37.4  & 240/240 \\
+400  & 240 & 47  & 0.079 & 49 (9), 50 (230), 51 (1)    & 51  & 51.5  & 240/240 \\
+800  & 240 & 65  & 0.055 & 70 (240)                    & 71  & 70.9  & 240/240 \\
+1600 & 240 & 90  & 0.043 & 97 (170), 98 (70)           & 99  & 97.9  & 240/240 \\
+3200 &  80 & 126 & 0.043 & 135 (78), 136 (2)           & 137 & 135.3 &  80/80  \\
+\bottomrule
+\end{tabular}
+\caption{Heuristic tabu-search lower bounds on $T(G(n,1/2))$ versus $t_{\FM}$ and the explicit formula $2\sqrt{n} + n^{1/4}\sqrt{\log n + 2(1 - \log 2)}$, together with exact Hopcroft--Karp matching checks. The $n = 3200$ row used fewer search steps per graph (at least $5$ of $80$ sets are not $1$-swap optimal). These small-$n$ simulations are diagnostics and do not certify asymptotic exponents.}
+\label{tab:sim}
+\end{table}
+
+\section{Open Problems}\label{sec:open}
+
+\begin{enumerate}[leftmargin=2em]
+\item \textbf{Constants and limiting laws at fixed $p \in (0,1)$.} Theorem~\ref{thm:gap} determines the exact orders $m_1(t) - M_t = \Theta_{a,b,p}(n^{11/16}/\log n)$ and $t_{\FM} - \tcl(G(n,p)) = \Theta_p(n^{3/16}/\log n)$. Determining the limiting multiplicative constants, the true variance scale of $M_t$, and the limiting distribution of $M_t$ remains open.
+\item \textbf{Sharp routing constant at the logarithmic scale.} Theorem~\ref{thm:routing} proves $\tcl(G(n,p)) = T(G(n,p))$ whp when $p\sqrt{n}/\log n \to \infty$ and $T - \tcl \to \infty$ when $p\sqrt{n} \le (\frac{1}{2\sqrt{2}} - \varepsilon)\log n$. Pinning down the exact threshold constant $c_* \ge 1/(2\sqrt{2})$ in $p\sqrt{n} = c\log n$ is open.
+\item \textbf{Explicit location and path lengths in the sparse regime.} When $p = o(1)$ with $1 \ll p\sqrt{n} \le (\frac{1}{2\sqrt{2}} - \varepsilon)\log n$, Theorem~\ref{thm:conc}(i) proves $\tcl(G(n,p)) \in \{\tau, \tau + 1\}$ whp for an implicit quantile $\tau = \tau(n,p) \sim \sqrt{2n}$. Locating $\tau$ explicitly and determining the minimal required path lengths remain open.
+\item \textbf{Boundary densities $p = O(n^{-1/2})$ and $p \to 1$.} Extending two-point concentration down into the window $p = c/\sqrt{n}$ (where $\tcl(G(n,p)) = \Theta(\sqrt{n})$ by~\cite{AKS79}) and into the very dense regime $q = 1 - p \to 0$ (where the step size of $\Phi$ shrinks to $\Theta(qt)$) remains open.
+\end{enumerate}
+
+\section*{Disclosure and Reproducibility}
+
+James Kurz conceived the research problem, set the mathematical targets and verification standards, and directed the proof, adversarial refereeing, and formalization workflow. AI systems assisted with proof exploration, adversarial auditing, exposition, numerical verification scripts, and the Lean~4.37.0 companion library. This manuscript has not yet undergone external human peer review. All Lean source files, deterministic verification scripts, and simulation code are archived in the companion repository (\texttt{lean/}, \texttt{verify/}, and \texttt{verify\_all.sh}).
+
+\begin{thebibliography}{99}\small
+
+\bibitem{AHK22}
+E.~Aigner-Horev, D.~Hefetz, and M.~Krivelevich,
+\emph{Cycle lengths in randomly perturbed graphs and subdivisions in sparse random graphs},
+preprint, \texttt{arXiv:2212.07192} (2022).
+
+\bibitem{AKS79}
+M.~Ajtai, J.~Koml\'os, and E.~Szemer\'edi,
+\emph{Topological complete subgraphs in random graphs},
+Studia Sci.\ Math.\ Hungar.\ \textbf{14} (1979), 293--297.
+
+\bibitem{AK26}
+M.~Akhmejanova and A.~Kozhevnikov,
+\emph{Two-point concentration of the largest induced subgraph in hereditary classes},
+preprint, \texttt{arXiv:2611.00437v1} (2026).
+
+\bibitem{BBSV19}
+P.~Balister, B.~Bollob\'as, J.~Sahasrabudhe, and A.~Veremyev,
+\emph{Dense subgraphs in random graphs},
+Discrete Appl.\ Math.\ \textbf{260} (2019), 66--74 (\texttt{arXiv:1803.10349}).
+
+\bibitem{BZ20}
+J.~Balogh and M.~Zhukovskii,
+\emph{On the number of edges in induced subgraphs of random graphs},
+preprint, \texttt{arXiv:1904.05307v2} (2020).
+
+\bibitem{BC81}
+B.~Bollob\'as and P.~A.~Catlin,
+\emph{Topological cliques of random graphs},
+J.\ Combin.\ Theory Ser.\ B \textbf{30} (1981), 224--227.
+
+\bibitem{Bucic24}
+M.~Buci\'c, R.~Montgomery, A.~Pokrovskiy, and B.~Sudakov,
+\emph{Topological cliques in random lifts},
+preprint, \texttt{arXiv:2407.10565} (2024).
+
+\bibitem{CL12}
+D.~Cordero-Erausquin and M.~Ledoux,
+\emph{Hypercontractive measures, Talagrand's inequality, and influences},
+in Geometric Aspects of Functional Analysis, Lecture Notes in Math.\ \textbf{2050}, Springer (2012), 169--189.
+
+\bibitem{DKN22}
+N.~Dragani\'c, M.~Krivelevich, and R.~Nenadov,
+\emph{Rolling backwards can move you forward: on embedding problems in sparse expanders},
+Trans.\ Amer.\ Math.\ Soc.\ \textbf{375} (2022), 5195--5216 (\texttt{arXiv:2007.08332}).
+
+\bibitem{EG22}
+H.~El Cheairi and D.~Gamarnik,
+\emph{Densest subgraphs of a dense Erd\H{o}s--R\'enyi graph.\ Asymptotics, landscape and universality},
+\texttt{arXiv:2212.03925v1} (2022); published in SIAM J.\ Discrete Math.\ \textbf{39}(2) (2025), 1013--1081.
+
+\bibitem{EF81}
+P.~Erd\H{o}s and S.~Fajtlowicz,
+\emph{On the conjecture of Haj\'os},
+Combinatorica \textbf{1} (1981), 141--143.
+
+\bibitem{FKO08}
+N.~Fountoulakis, D.~K\"uhn, and D.~Osthus,
+\emph{The order of the largest complete minor in a random graph},
+Random Structures Algorithms \textbf{33} (2008), 127--141 (\texttt{arXiv:0705.0325}).
+
+\bibitem{FKO09}
+N.~Fountoulakis, D.~K\"uhn, and D.~Osthus,
+\emph{Minors in random regular graphs},
+Random Structures Algorithms \textbf{35} (2009), 444--463 (\texttt{arXiv:0803.3001}).
+
+\bibitem{FLS13}
+J.~Fox, C.~Lee, and B.~Sudakov,
+\emph{Chromatic number, clique subdivisions, and the conjectures of Haj\'os and Erd\H{o}s--Fajtlowicz},
+Combinatorica \textbf{33} (2013), 181--197 (\texttt{arXiv:1107.1920}).
+
+\bibitem{GZ19}
+D.~Gamarnik and I.~Zadik,
+\emph{The landscape of the planted clique problem: dense subgraphs and the overlap gap property},
+preprint, \texttt{arXiv:1904.07174} (2019).
+
+\bibitem{KS09}
+M.~Krivelevich and B.~Sudakov,
+\emph{Minors in expanding graphs},
+Geom.\ Funct.\ Anal.\ \textbf{19} (2009), 294--331 (\texttt{arXiv:0707.0133}).
+
+\bibitem{Tal94}
+M.~Talagrand,
+\emph{On Russo's approximate zero-one law},
+Ann.\ Probab.\ \textbf{22} (1994), 1576--1587.
+
+\bibitem{Tal95}
+M.~Talagrand,
+\emph{Concentration of measure and isoperimetric inequalities in product spaces},
+Publ.\ Math.\ Inst.\ Hautes \'Etudes Sci.\ \textbf{81} (1995), 73--205.
+
+\end{thebibliography}
+
+\end{document}

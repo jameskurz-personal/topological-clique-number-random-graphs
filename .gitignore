@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Lean / Lake
+lean/.lake/
+
+# LaTeX build artifacts
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+
+# Compiled C++ binaries
+verify/exhaustive_census
+verify/tabu_tcl
+
+# OS
+.DS_Store
