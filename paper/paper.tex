@@ -171,10 +171,10 @@ The statement in Theorem~\ref{thm:gap}(i) is pointwise in $t$ with uniform const
 \subsection{Related Work and Remarks}
 
 \paragraph{Subdivisions and minors in random graphs.}
-The missing-pair bound of Section~\ref{sec:det} goes back to Erd\H{o}s and Fajtlowicz~\cite{EF81}, who proved $\chi(G)/\tcl(G) > C\sqrt{n}/\log n$ for almost all graphs, and Bollob\'as and Catlin~\cite{BC81}, who established $\tcl(G(n,p)) \sim \sqrt{2n/q}$ for fixed $p \in (0,1)$. In sparser graphs, Ajtai, Koml\'os, and Szemer\'edi~\cite{AKS79} determined the leading order $\Theta(\min\{pn, \sqrt{n}\})$ of $\tcl(G(n,p))$ down to $(n-1)p \ge 1 + \varepsilon$, showing equivalence to the maximum degree when $\log n \ll np \ll \sqrt{n}$ and order $\Theta(\sqrt{n})$ when $c\sqrt{n} < np \ll n$; see also Aigner-Horev, Hefetz, and Krivelevich~\cite{AHK22} for subdivisions in sparse random graphs and related resilience results. By contrast, the contraction clique (Hadwiger) number of $G(n,p)$ is much larger, $(1 \pm \varepsilon)n/\sqrt{\log_{1/q}(np)}$ for $C/n \le p \le 1-\varepsilon$ (Fountoulakis, K\"uhn, and Osthus~\cite{FKO08,FKO09}; see also Krivelevich and Sudakov~\cite{KS09} for minors in expanders). Subdivisions in $(n,d,\lambda)$-expanders were studied by Dragani\'c, Krivelevich, and Nenadov~\cite{DKN22}; extremal relations among chromatic number, clique subdivisions, and independence number appear in Fox, Lee, and Sudakov~\cite{FLS13}; and topological cliques in random graph lifts were studied by Buci\'c, Montgomery, Pokrovskiy, and Sudakov~\cite{Bucic24}.
+The missing-pair bound of Section~\ref{sec:det} goes back to Erd\H{o}s and Fajtlowicz~\cite{EF81}, who proved $\chi(G)/\tcl(G) > C\sqrt{n}/\log n$ for almost all graphs, and Bollob\'as and Catlin~\cite{BC81}, who established $\tcl(G(n,p)) \sim \sqrt{2n/q}$ for fixed $p \in (0,1)$. In sparser graphs, Ajtai, Koml\'os, and Szemer\'edi~\cite{AKS79} determined the leading order $\Theta(\min\{pn, \sqrt{n}\})$ of $\tcl(G(n,p))$ down to $(n-1)p \ge 1 + \varepsilon$, showing equivalence to the maximum degree when $\log n \ll np \ll \sqrt{n}$ and order $\Theta(\sqrt{n})$ when $c\sqrt{n} < np \ll n$; see also Aigner-Horev, Hefetz, and Krivelevich~\cite{AHK22} for complete minors and clique subdivisions in randomly perturbed sparse graphs. By contrast, the contraction clique (Hadwiger) number of $G(n,p)$ is much larger, $(1 \pm \varepsilon)n/\sqrt{\log_{1/q}(np)}$ for $C/n \le p \le 1-\varepsilon$ (Fountoulakis, K\"uhn, and Osthus~\cite{FKO08,FKO09}; see also Krivelevich and Sudakov~\cite{KS09} for minors in expanders). Subdivisions in $(n,d,\lambda)$-expanders were studied by Dragani\'c, Krivelevich, and Nenadov~\cite{DKN22}; extremal relations among chromatic number, clique subdivisions, and independence number appear in Fox, Lee, and Sudakov~\cite{FLS13}; and topological cliques in random graph lifts were studied by Buci\'c, Christoph, M\"uyesser, and Steiner~\cite{Bucic24}.
 
 \paragraph{Densest subgraphs and quasi-cliques.}
-At logarithmic order $t = \Theta(\log n)$, two-point concentration was proved for fixed-density $\gamma$-quasi-cliques by Balister, Bollob\'as, Sahasrabudhe, and Veremyev~\cite{BBSV19} and for hereditary classes admitting sublinear minimum-degree vertex deletion by Akhmejanova and Kozhevnikov~\cite{AK26}. Neither applies at $t = \Theta(\sqrt{n})$, where the optimal density approaches $p$ and the edge budget $n - t$ is coupled to $t$. Balogh and Zhukovskii~\cite{BZ20} studied the largest order attaining an exact edge count $p\binom{k}{2} + O(k)$ near $n$ and the lengths of intervals of attained edge counts, without locating the random maximum $M_t$.
+At logarithmic order $t = \Theta(\log n)$, two-point concentration was proved for fixed-density $\gamma$-quasi-cliques by Balister, Bollob\'as, Sahasrabudhe, and Veremyev~\cite{BBSV19} and for graph classes admitting sparse ($o(k)$-degree) vertex deletion by Akhmejanova and Kozhevnikov~\cite{AK26}. Neither applies at $t = \Theta(\sqrt{n})$, where the optimal density approaches $p$ and the edge budget $n - t$ is coupled to $t$. Balogh and Zhukovskii~\cite{BZ20} studied the largest order attaining an exact edge count $p\binom{k}{2} + O(k)$ near $n$ and the lengths of intervals of attained edge counts, without locating the random maximum $M_t$.
 
 For intermediate polynomial orders $K = \Theta(n^\alpha)$ with $0 < \alpha < 1/2$ in $G(n,1/2)$, Gamarnik and Zadik~\cite{GZ19} determined the densest $K$-subgraph edge count to leading order via a second-moment and Talagrand argument, explicitly excluding $\alpha = 1/2$. El Cheairi and Gamarnik~\cite{EG22} (\texttt{arXiv:2212.03925v1}, December~7, 2022, Theorem~2.2, pp.~6--7; published in \emph{SIAM J.\ Discrete Math.}~39(2) (2025), 1013--1081) study the densest $K$-subgraph of $G(n,1/2)$ in the Rademacher normalization $\Psi_K^R = 2M_K - N_K$ against $V = \sqrt{2N_K A_K}$. In the publicly accessible preprint \texttt{arXiv:2212.03925v1} (the only version posted on arXiv), Theorem~2.2 asserts $\Psi_K^R = V + O(K\log n)$ whp for $\alpha$ reaching the endpoint $\alpha = 1/2$ ($t = K = \sqrt{n}$, $n = K^2$). Evaluating Theorem~\ref{thm:gap}(i) directly at $t = K = \sqrt{n}$ and $p = 1/2$, where the even entropy expansion has quartic remainder $O(L^2)$ and hence $2m_1(K) - N_K = V + O(\sqrt{K}\,L^{3/2})$, gives
 \[
@@ -1123,8 +1123,8 @@ James Kurz conceived the research problem, set the mathematical targets and veri
 
 \bibitem{AHK22}
 E.~Aigner-Horev, D.~Hefetz, and M.~Krivelevich,
-\emph{Cycle lengths in randomly perturbed graphs and subdivisions in sparse random graphs},
-preprint, \texttt{arXiv:2212.07192} (2022).
+\emph{Minors, connectivity, and diameter in randomly perturbed sparse graphs},
+European J.\ Combin.\ \textbf{127} (2025), 104152 (\texttt{arXiv:2212.07192}).
 
 \bibitem{AKS79}
 M.~Ajtai, J.~Koml\'os, and E.~Szemer\'edi,
@@ -1132,8 +1132,8 @@ M.~Ajtai, J.~Koml\'os, and E.~Szemer\'edi,
 Studia Sci.\ Math.\ Hungar.\ \textbf{14} (1979), 293--297.
 
 \bibitem{AK26}
-M.~Akhmejanova and A.~Kozhevnikov,
-\emph{Two-point concentration of the largest induced subgraph in hereditary classes},
+M.~Akhmejanova and V.~Kozhevnikov,
+\emph{Two-point concentration for graph classes admitting sparse vertex deletion},
 preprint, \texttt{arXiv:2611.00437v1} (2026).
 
 \bibitem{BBSV19}
@@ -1143,8 +1143,8 @@ Discrete Appl.\ Math.\ \textbf{260} (2019), 66--74 (\texttt{arXiv:1803.10349}).
 
 \bibitem{BZ20}
 J.~Balogh and M.~Zhukovskii,
-\emph{On the number of edges in induced subgraphs of random graphs},
-preprint, \texttt{arXiv:1904.05307v2} (2020).
+\emph{On the sizes of large subgraphs of the binomial random graph},
+Discrete Math.\ \textbf{345} (2022), 112675 (\texttt{arXiv:1904.05307v2}).
 
 \bibitem{BC81}
 B.~Bollob\'as and P.~A.~Catlin,
@@ -1152,8 +1152,8 @@ B.~Bollob\'as and P.~A.~Catlin,
 J.\ Combin.\ Theory Ser.\ B \textbf{30} (1981), 224--227.
 
 \bibitem{Bucic24}
-M.~Buci\'c, R.~Montgomery, A.~Pokrovskiy, and B.~Sudakov,
-\emph{Topological cliques in random lifts},
+M.~Buci\'c, M.~Christoph, A.~M\"uyesser, and R.~Steiner,
+\emph{Topological Minors in Typical Lifts},
 preprint, \texttt{arXiv:2407.10565} (2024).
 
 \bibitem{CL12}
@@ -1193,8 +1193,8 @@ Combinatorica \textbf{33} (2013), 181--197 (\texttt{arXiv:1107.1920}).
 
 \bibitem{GZ19}
 D.~Gamarnik and I.~Zadik,
-\emph{The landscape of the planted clique problem: dense subgraphs and the overlap gap property},
-preprint, \texttt{arXiv:1904.07174} (2019).
+\emph{The Landscape of the Planted Clique Problem: Dense subgraphs and the Overlap Gap Property},
+Ann.\ Appl.\ Probab.\ \textbf{34} (2024), 3375--3434 (\texttt{arXiv:1904.07174}).
 
 \bibitem{KS09}
 M.~Krivelevich and B.~Sudakov,
