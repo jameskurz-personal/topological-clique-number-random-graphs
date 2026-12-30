@@ -4,7 +4,7 @@
 
 ![Clique Subdivisions in Random Graphs](assets/social-preview.png)
 
-In 1981, Bollobás and Catlin pinned down the leading growth rate of the topological clique number $\operatorname{tcl}(G(n,p))$, showing that the largest subdivided complete graph inside a dense random graph scales like $\sqrt{2n/(1-p)}$ when each edge appears independently with fixed probability $p$. Four questions stayed open for decades: whether the densest-subgraph upper bound $T(G)$ is exact and where it breaks down as graphs get sparse, how tightly $\operatorname{tcl}(G(n,p))$ concentrates across dense and sparse densities, whether two-point concentration survives once $T$ and $\operatorname{tcl}$ pull apart, and what lies beyond the leading term at fixed $p$.
+Pick a handful of hubs in a large random network and try to link every pair of them either directly or by non-overlapping paths. In 1981, Bollobás and Catlin determined the leading size of the largest such all-to-all cluster, yet four basic questions stayed open for decades: when the natural density ceiling is actually achievable, how tightly the true maximum concentrates across sparse and dense networks, whether two-value concentration survives once sparse bottlenecks separate the ceiling from the truth, and how far the maximum falls below naive average-count estimates.
 
 This 27-page manuscript answers all four questions across sparse and dense random graphs:
 
